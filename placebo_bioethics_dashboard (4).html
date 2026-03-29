@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Placebo Problem — Bioethics Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07091a;--card:#0d1028;--card2:#131628;
+  --border:rgba(110,100,220,0.18);
+  --purple:#8b7cf6;--purple-d:#4a3baa;
+  --pink:#f472b6;--blue:#60a5fa;--amber:#fbbf24;
+  --green:#34d399;--red:#f87171;--teal:#2dd4bf;
+  --text:#e4e4f4;--muted:#606890;--glow:rgba(139,124,246,0.22);
+  --nav-h:64px;--case-h:54px;
+}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;overflow:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(139,124,246,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(139,124,246,.025) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;z-index:0}
+.topbar{height:var(--nav-h);background:#08091e;border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:12px;position:relative;z-index:20}
+.brand{display:flex;align-items:center;gap:9px;min-width:195px}
+.brand-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--purple),var(--pink));border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 4px 14px var(--glow)}
+.brand-name{font-size:11.5px;font-weight:800;letter-spacing:.08em;line-height:1}
+.brand-sub{font-size:9px;color:var(--muted);margin-top:2px}
+.nav-tabs{display:flex;gap:3px;flex:1;justify-content:center}
+.nav-tab{background:transparent;border:1px solid var(--border);border-radius:8px;color:var(--muted);cursor:pointer;font-size:11px;font-weight:700;letter-spacing:.03em;padding:7px 15px;transition:all .2s;display:flex;align-items:center;gap:5px}
+.nav-tab:hover{background:rgba(139,124,246,.07);border-color:var(--purple);color:var(--text)}
+.nav-tab.active{background:linear-gradient(135deg,rgba(139,124,246,.2),rgba(244,114,182,.08));border-color:var(--purple);color:var(--purple);box-shadow:0 0 14px rgba(139,124,246,.18),0 4px 0 var(--purple-d);transform:translateY(-1px)}
+.tab-num{font-size:9px;opacity:.4;font-weight:400}
+.time-pill{background:rgba(139,124,246,.09);border:1px solid var(--border);border-radius:20px;color:var(--muted);font-size:10px;padding:5px 12px;white-space:nowrap}
+.case-bar{height:var(--case-h);background:#0a0b1f;border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:10px;position:relative;z-index:15}
+.case-bar-label{font-size:9px;font-weight:800;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;white-space:nowrap}
+.case-row{display:flex;gap:7px;flex:1}
+.cbtn{display:flex;align-items:center;gap:9px;background:var(--card);border:1px solid var(--border);border-radius:9px;cursor:pointer;padding:7px 13px;transition:all .18s;flex:1;box-shadow:0 4px 0 rgba(0,0,0,.5);transform:translateY(0)}
+.cbtn:hover{box-shadow:0 2px 0 rgba(0,0,0,.5);transform:translateY(2px)}
+.cbtn:active{box-shadow:none;transform:translateY(4px)}
+.cbtn.emma.active{border-color:var(--purple);background:rgba(139,124,246,.1);box-shadow:0 4px 0 var(--purple-d),0 6px 20px rgba(139,124,246,.2);transform:translateY(-1px)}
+.cbtn.jordan.active{border-color:var(--pink);background:rgba(244,114,182,.08);box-shadow:0 4px 0 #8b2252,0 6px 20px rgba(244,114,182,.2);transform:translateY(-1px)}
+.cbtn.marcus.active{border-color:var(--teal);background:rgba(45,212,191,.08);box-shadow:0 4px 0 #0f766e,0 6px 20px rgba(45,212,191,.18);transform:translateY(-1px)}
+.cavatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;border:1.5px solid rgba(255,255,255,.1)}
+.cname{font-size:12px;font-weight:700;line-height:1;text-align:left;color:#e4e4f4}
+.cdesc{font-size:9px;color:var(--muted);margin-top:2px;text-align:left}
+.cbadge{font-size:8.5px;font-weight:800;padding:2px 7px;border-radius:4px;white-space:nowrap;flex-shrink:0}
+.main-layout{display:grid;grid-template-columns:218px 1fr 250px;height:calc(100vh - var(--nav-h) - var(--case-h));overflow:hidden;position:relative;z-index:1}
+.anatomy-panel{background:var(--card);border-right:1px solid var(--border);display:flex;flex-direction:column;gap:9px;overflow-y:auto;padding:12px}
+.panel-label{font-size:9px;font-weight:800;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.anatomy-fig{display:flex;justify-content:center;padding:2px 0}
+.region-info{background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:10px}
+.region-info-title{font-size:11px;font-weight:700;color:var(--purple);margin-bottom:3px}
+.region-info-text{font-size:10px;color:var(--muted);line-height:1.6}
+.region-selector{display:flex;flex-direction:column;gap:4px}
+.region-pill{background:var(--card2);border:1px solid var(--border);border-radius:7px;color:var(--muted);cursor:pointer;display:flex;align-items:center;gap:7px;font-size:10px;padding:6px 9px;transition:all .2s;text-align:left;width:100%}
+.region-pill:hover{border-color:var(--purple);color:var(--text)}
+.region-pill.active{background:rgba(139,124,246,.1);border-color:var(--purple);color:var(--purple);box-shadow:0 2px 0 var(--purple-d);transform:translateY(-1px)}
+.rdot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+@keyframes brain-pulse{0%,100%{opacity:.7;filter:drop-shadow(0 0 6px rgba(139,124,246,.8))}50%{opacity:1;filter:drop-shadow(0 0 16px rgba(139,124,246,1))}}
+@keyframes pink-pulse{0%,100%{opacity:.6;filter:drop-shadow(0 0 5px rgba(244,114,182,.7))}50%{opacity:1;filter:drop-shadow(0 0 14px rgba(244,114,182,1))}}
+@keyframes lung-l{0%,100%{transform:scaleX(1) scaleY(1)}50%{transform:scaleX(1.05) scaleY(1.04)}}
+@keyframes lung-r{0%,100%{transform:scaleX(1) scaleY(1)}50%{transform:scaleX(1.05) scaleY(1.04)}}
+@keyframes wheeze{0%,100%{opacity:.22}45%{opacity:.88}}
+@keyframes tear{0%{transform:translateY(0);opacity:.9}100%{transform:translateY(22px);opacity:0}}
+@keyframes hbeat{0%,100%{transform:scale(1)}28%{transform:scale(1.13)}56%{transform:scale(1.06)}}
+@keyframes ring1{0%{r:13;opacity:.9;stroke-width:2}100%{r:34;opacity:0;stroke-width:0.5}}
+@keyframes ring2{0%{r:13;opacity:.75;stroke-width:1.6}100%{r:34;opacity:0;stroke-width:0.5}}
+@keyframes ring3{0%{r:13;opacity:.5;stroke-width:1.2}100%{r:34;opacity:0;stroke-width:0.5}}
+@keyframes serotfade{0%,100%{opacity:.65}50%{opacity:.2}}
+.brain-glow{animation:brain-pulse 2.2s ease-in-out infinite}
+.pink-glow{animation:pink-pulse 2.8s ease-in-out infinite}
+.r1{animation:ring1 1.9s ease-out infinite}
+.r2{animation:ring2 1.9s ease-out .65s infinite}
+.r3{animation:ring3 1.9s ease-out 1.3s infinite}
+.ll{animation:lung-l 3.2s ease-in-out infinite;transform-origin:65px 195px}
+.lr{animation:lung-r 3.2s ease-in-out .5s infinite;transform-origin:120px 195px}
+.w1{animation:wheeze 1.3s ease-in-out infinite}
+.w2{animation:wheeze 1.3s ease-in-out .43s infinite}
+.w3{animation:wheeze 1.3s ease-in-out .86s infinite}
+.hb{animation:hbeat 1.55s ease-in-out infinite}
+.t1{animation:tear 2.6s ease-in infinite}
+.t2{animation:tear 2.6s ease-in .87s infinite}
+.t3{animation:tear 2.6s ease-in 1.74s infinite}
+.sf{animation:serotfade 2.2s ease-in-out infinite}
+.content-area{overflow-y:auto;padding:15px;display:flex;flex-direction:column;gap:11px}
+@keyframes fade-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.section{display:none}
+.section.active{display:flex;flex-direction:column;gap:11px;animation:fade-up .3s ease}
+.case-view{display:none}
+.case-view.active{display:flex;flex-direction:column;gap:11px}
+.shdr{background:linear-gradient(135deg,rgba(139,124,246,.1),rgba(244,114,182,.05));border:1px solid rgba(139,124,246,.22);border-radius:13px;padding:17px 19px}
+.sbadge{display:inline-flex;align-items:center;background:rgba(139,124,246,.14);border:1px solid rgba(139,124,246,.28);border-radius:20px;color:var(--purple);font-size:8.5px;font-weight:800;letter-spacing:.09em;padding:3px 10px;margin-bottom:8px;text-transform:uppercase}
+.stitle{font-size:19px;font-weight:800;line-height:1.2;margin-bottom:6px;color:#e4e4f4}
+.hl{color:var(--purple)}.hlp{color:var(--pink)}.hla{color:var(--amber)}.hlt{color:var(--teal)}
+.sdesc{font-size:12px;color:var(--muted);line-height:1.65;max-width:500px}
+.pcrd{background:linear-gradient(135deg,#0e1236,#180e3a);border:1px solid rgba(139,124,246,.28);border-radius:12px;padding:14px;display:flex;gap:13px;align-items:center}
+.pavatar{width:52px;height:52px;background:linear-gradient(135deg,rgba(139,124,246,.28),rgba(244,114,182,.15));border:2px solid rgba(139,124,246,.38);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.pname{font-size:15px;font-weight:800;color:#e4e4f4}
+.pmeta{font-size:10.5px;color:var(--muted);margin-top:2px}
+.ptags{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
+.ptag{background:rgba(139,124,246,.12);border:1px solid rgba(139,124,246,.24);border-radius:5px;color:var(--purple);font-size:9.5px;padding:2px 7px}
+.ptag.red{background:rgba(248,113,113,.1);border-color:rgba(248,113,113,.24);color:var(--red)}
+.ptag.amber{background:rgba(251,191,36,.1);border-color:rgba(251,191,36,.24);color:var(--amber)}
+.ptag.teal{background:rgba(45,212,191,.1);border-color:rgba(45,212,191,.24);color:var(--teal)}
+.ptag.pink{background:rgba(244,114,182,.1);border-color:rgba(244,114,182,.24);color:var(--pink)}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.ccrd{background:var(--card);border:1px solid var(--border);border-radius:11px;padding:14px;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.ccrd::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:11px 11px 0 0}
+.ccrd.purple::before{background:linear-gradient(90deg,var(--purple),var(--pink))}
+.ccrd.blue::before{background:linear-gradient(90deg,var(--blue),var(--purple))}
+.ccrd.amber::before{background:linear-gradient(90deg,var(--amber),var(--green))}
+.ccrd.pink::before{background:linear-gradient(90deg,var(--pink),var(--red))}
+.ccrd.teal::before{background:linear-gradient(90deg,var(--teal),var(--blue))}
+.ccrd:hover{transform:translateY(-3px);box-shadow:0 10px 28px rgba(139,124,246,.15)}
+.clbl{font-size:8.5px;font-weight:800;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;margin-bottom:4px}
+.ctitle{font-size:13px;font-weight:700;margin-bottom:5px;line-height:1.3;color:#e4e4f4}
+.cbody{font-size:11.5px;color:var(--muted);line-height:1.65}
+.fbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.flbl{font-size:10px;color:var(--muted);font-weight:700}
+.fbtn{background:var(--card2);border:1px solid var(--border);border-radius:20px;color:var(--muted);cursor:pointer;font-size:10px;font-weight:700;padding:5px 11px;transition:all .15s;box-shadow:0 3px 0 rgba(0,0,0,.45);transform:translateY(0)}
+.fbtn:hover{border-color:var(--purple);color:var(--purple);box-shadow:0 2px 0 rgba(0,0,0,.45);transform:translateY(1px)}
+.fbtn:active{box-shadow:none;transform:translateY(3px)}
+.fbtn.active{background:rgba(139,124,246,.14);border-color:var(--purple);color:var(--purple);box-shadow:0 3px 0 var(--purple-d)}
+.acrd{background:var(--card);border:1px solid var(--border);border-left:3px solid;border-radius:10px;padding:14px;transition:transform .2s,box-shadow .2s}
+.acrd:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.3)}
+.acrd.autonomy{border-left-color:var(--blue)}.acrd.harm{border-left-color:var(--pink)}.acrd.vulnerability{border-left-color:var(--amber)}.acrd.science{border-left-color:var(--green)}.acrd.hidden{display:none}
+.abadge{display:inline-flex;align-items:center;gap:4px;border-radius:4px;font-size:8.5px;font-weight:800;letter-spacing:.07em;padding:2px 7px;margin-bottom:6px;text-transform:uppercase}
+.abadge.autonomy{background:rgba(96,165,250,.1);color:var(--blue);border:1px solid rgba(96,165,250,.2)}
+.abadge.harm{background:rgba(244,114,182,.1);color:var(--pink);border:1px solid rgba(244,114,182,.2)}
+.abadge.vulnerability{background:rgba(251,191,36,.1);color:var(--amber);border:1px solid rgba(251,191,36,.2)}
+.abadge.science{background:rgba(52,211,153,.1);color:var(--green);border:1px solid rgba(52,211,153,.2)}
+.ahdl{font-size:13px;font-weight:700;margin-bottom:6px;line-height:1.3;color:#e4e4f4}
+.abody{font-size:11.5px;color:var(--muted);line-height:1.65;margin-bottom:8px}
+.aevid{background:rgba(139,124,246,.05);border-left:2px solid var(--purple);border-radius:0 5px 5px 0;font-size:10.5px;color:var(--muted);font-style:italic;padding:7px 10px;line-height:1.5}
+.cflow{display:grid;grid-template-columns:1fr auto 1fr;gap:9px;align-items:start}
+.vsbox{display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:34px;gap:4px;color:var(--muted);font-size:9px;font-weight:800}
+.vsc{width:26px;height:26px;background:var(--card2);border:1px solid var(--border);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:8.5px;font-weight:800;color:var(--muted)}
+.objcrd{background:rgba(248,113,113,.05);border:1px solid rgba(248,113,113,.2);border-radius:10px;padding:14px}
+.rebcrd{background:rgba(52,211,153,.05);border:1px solid rgba(52,211,153,.2);border-radius:10px;padding:14px}
+.clabel{font-size:8.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin-bottom:5px}
+.objcrd .clabel{color:var(--red)}.rebcrd .clabel{color:var(--green)}
+.ctitle2{font-size:12.5px;font-weight:700;margin-bottom:6px;line-height:1.35;color:#e4e4f4}
+.cbody2{font-size:11.5px;color:var(--muted);line-height:1.65}
+.xcrd{background:var(--card);border:1px solid rgba(251,191,36,.2);border-radius:10px;overflow:hidden}
+.xhdr{display:flex;align-items:center;justify-content:space-between;padding:13px 15px;cursor:pointer;transition:background .2s;user-select:none}
+.xhdr:hover{background:rgba(251,191,36,.04)}
+.xhl{display:flex;align-items:center;gap:8px}
+.xicon{width:24px;height:24px;background:rgba(251,191,36,.1);border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:11px}
+.xtitle{font-size:12px;font-weight:700;color:#e4e4f4}.xsub{font-size:9.5px;color:var(--muted)}
+.xchev{color:var(--muted);transition:transform .3s;font-size:10px}.xchev.open{transform:rotate(180deg)}
+.xbody{border-top:1px solid var(--border);display:none;font-size:11.5px;color:var(--muted);line-height:1.65;padding:13px 15px}.xbody.open{display:block}
+.vbanner{background:linear-gradient(135deg,rgba(139,124,246,.14),rgba(244,114,182,.07));border:1px solid rgba(139,124,246,.32);border-radius:14px;padding:22px;text-align:center}
+.vlabel{font-size:9.5px;font-weight:800;letter-spacing:.12em;color:var(--purple);text-transform:uppercase;margin-bottom:9px}
+.vtitle{font-size:18px;font-weight:800;line-height:1.2;margin-bottom:9px;color:#e4e4f4}
+.vbody{font-size:12.5px;color:var(--muted);line-height:1.7;max-width:440px;margin:0 auto}
+.sgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.scrd{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:13px;text-align:center;transition:transform .2s,box-shadow .2s}
+.scrd:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(139,124,246,.12)}
+.sicon{font-size:18px;margin-bottom:5px}
+.stitle2{font-size:11.5px;font-weight:700;margin-bottom:3px;color:#e4e4f4}
+.sbody2{font-size:10.5px;color:var(--muted);line-height:1.5}
+.ctabtn{background:linear-gradient(135deg,var(--purple),var(--pink));border:none;border-radius:10px;box-shadow:0 5px 0 #38186a,0 7px 22px rgba(139,124,246,.3);color:white;cursor:pointer;font-size:12px;font-weight:700;padding:11px 24px;transform:translateY(0);transition:all .15s;letter-spacing:.04em}
+.ctabtn:hover{box-shadow:0 2px 0 #38186a,0 4px 14px rgba(139,124,246,.25);transform:translateY(3px)}
+.ctabtn:active{box-shadow:0 1px 0 #38186a;transform:translateY(4px)}
+.stats-panel{background:var(--card);border-left:1px solid var(--border);display:flex;flex-direction:column;gap:8px;overflow-y:auto;padding:12px}
+.stcard{background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:10px}
+.stlbl{font-size:8.5px;font-weight:800;letter-spacing:.09em;color:var(--muted);text-transform:uppercase;margin-bottom:3px}
+.stval{font-size:23px;font-weight:800;line-height:1;margin-bottom:2px}
+.stval.purple{color:var(--purple)}.stval.pink{color:var(--pink)}.stval.amber{color:var(--amber)}.stval.red{color:var(--red)}.stval.teal{color:var(--teal)}
+.stsub{font-size:9.5px;color:var(--muted)}
+.divider{height:1px;background:var(--border);margin:1px 0}
+.prog-section{background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:10px}
+.prog-title{font-size:8.5px;font-weight:800;letter-spacing:.09em;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
+.prog-step{display:flex;align-items:center;gap:7px;padding:4px 0;font-size:10.5px;color:var(--muted);transition:color .2s}
+.prog-step.active{color:var(--text)}.prog-step.done{color:var(--green)}
+.sdot{width:17px;height:17px;border-radius:50%;border:1.5px solid var(--border);background:var(--card);display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:800;flex-shrink:0;transition:all .2s}
+.prog-step.active .sdot{background:var(--purple);border-color:var(--purple);color:#fff;box-shadow:0 0 9px rgba(139,124,246,.5)}
+.prog-step.done .sdot{background:var(--green);border-color:var(--green);color:#fff}
+.mc{background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:10px}
+.mcfw{display:flex;align-items:center;justify-content:space-between;padding:3.5px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:10.5px}
+.mcfw:last-child{border-bottom:none}
+.mcn{color:var(--muted)}.mcv{font-weight:800;font-size:9.5px}
+.mcv.against{color:var(--red)}.mcv.mixed{color:var(--amber)}.mcv.for{color:var(--green)}
+.chcon{background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:10px}
+.chtitle{font-size:8.5px;font-weight:800;letter-spacing:.06em;color:var(--muted);text-transform:uppercase;margin-bottom:7px}
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:rgba(139,124,246,.28);border-radius:2px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-icon">⚕</div>
+    <div><div class="brand-name">GIVING PLACEBOS TO CHILDREN</div><div class="brand-sub">PHIL2322 · Group C · Case #1 · Human Research</div></div>
+  </div>
+  <nav class="nav-tabs">
+    <button class="nav-tab active" onclick="showSection('intro',this)"><span class="tab-num">01</span> Introduction</button>
+    <button class="nav-tab" onclick="showSection('ethics',this)"><span class="tab-num">02</span> Ethical Analysis</button>
+    <button class="nav-tab" onclick="showSection('counter',this)"><span class="tab-num">03</span> Counterarguments</button>
+    <button class="nav-tab" onclick="showSection('conclusion',this)"><span class="tab-num">04</span> Conclusion</button>
+  </nav>
+  <div class="time-pill">~7 min · 3 cases · 4 sections</div>
+</div>
+
+<div class="case-bar">
+  <span class="case-bar-label">Select Case</span>
+  <div class="case-row">
+    <button class="cbtn emma active" onclick="switchCase('emma',this)">
+      <div class="cavatar" style="background:rgba(139,124,246,.15);border-color:rgba(139,124,246,.3)">👧</div>
+      <div><div class="cname">Female · Age Unknown</div><div class="cdesc">Epileptic seizures · Drug trial</div></div>
+      <span class="cbadge" style="background:rgba(139,124,246,.14);border:1px solid rgba(139,124,246,.28);color:#8b7cf6">Epilepsy</span>
+    </button>
+    <button class="cbtn jordan" onclick="switchCase('jordan',this)">
+      <div class="cavatar" style="background:rgba(244,114,182,.12);border-color:rgba(244,114,182,.28)">🧒</div>
+      <div><div class="cname">Teen Male · Age Unknown</div><div class="cdesc">Clinical depression · Antidepressant trial</div></div>
+      <span class="cbadge" style="background:rgba(244,114,182,.12);border:1px solid rgba(244,114,182,.26);color:#f472b6">Depression</span>
+    </button>
+    <button class="cbtn marcus" onclick="switchCase('marcus',this)">
+      <div class="cavatar" style="background:rgba(45,212,191,.12);border-color:rgba(45,212,191,.28)">👧</div>
+      <div><div class="cname">Female · Age 6</div><div class="cdesc">Asthma attacks · Inhaler trial</div></div>
+      <span class="cbadge" style="background:rgba(45,212,191,.12);border:1px solid rgba(45,212,191,.26);color:#2dd4bf">Asthma</span>
+    </button>
+  </div>
+</div>
+
+<div class="main-layout">
+  <aside class="anatomy-panel">
+    <div class="panel-label">Anatomy Focus</div>
+    <div class="anatomy-fig" id="anatomy-fig"></div>
+    <div class="region-info"><div class="region-info-title" id="rTitle"></div><div class="region-info-text" id="rText"></div></div>
+    <div class="panel-label" style="margin-top:2px">Case Focus Areas</div>
+    <div class="region-selector" id="rSelector"></div>
+  </aside>
+  <div class="content-area" id="content-area"></div>
+  <aside class="stats-panel">
+    <div class="panel-label">Case Facts</div>
+    <div id="stats-content"></div>
+  </aside>
+</div>
+
+<script>
+const sectionOrder=['intro','ethics','counter','conclusion'];
+let currentCase='emma';
+let chartInst=null;
+
+// ════ SHARED BODY SVG PARTS ════
+// Shared body elements used in all three SVGs
+const BODY_ARMS=`
+  <!-- LEFT ARM: upper arm wider, tapers to forearm, elbow joint, hand -->
+  <path d="M36 130 C24 148 14 170 12 194 C10 210 12 222 16 236" stroke="#09112a" stroke-width="20" stroke-linecap="round" fill="none"/>
+  <path d="M36 130 C24 148 14 170 12 194 C10 210 12 222 16 236" stroke="#0f1238" stroke-width="17" stroke-linecap="round" fill="none"/>
+  <circle cx="17" cy="238" r="11" fill="#0f1238" stroke="#1a2258" stroke-width="1.2"/>
+  <path d="M17 238 C16 250 17 260 20 268" stroke="#09112a" stroke-width="16" stroke-linecap="round" fill="none"/>
+  <path d="M17 238 C16 250 17 260 20 268" stroke="#0f1238" stroke-width="13" stroke-linecap="round" fill="none"/>
+  <ellipse cx="22" cy="271" rx="10" ry="7" fill="#0f1238" stroke="#1a2258" stroke-width="0.9"/>
+  <!-- RIGHT ARM: mirror -->
+  <path d="M148 130 C160 148 170 170 172 194 C174 210 172 222 168 236" stroke="#09112a" stroke-width="20" stroke-linecap="round" fill="none"/>
+  <path d="M148 130 C160 148 170 170 172 194 C174 210 172 222 168 236" stroke="#0f1238" stroke-width="17" stroke-linecap="round" fill="none"/>
+  <circle cx="167" cy="238" r="11" fill="#0f1238" stroke="#1a2258" stroke-width="1.2"/>
+  <path d="M167 238 C168 250 167 260 164 268" stroke="#09112a" stroke-width="16" stroke-linecap="round" fill="none"/>
+  <path d="M167 238 C168 250 167 260 164 268" stroke="#0f1238" stroke-width="13" stroke-linecap="round" fill="none"/>
+  <ellipse cx="162" cy="271" rx="10" ry="7" fill="#0f1238" stroke="#1a2258" stroke-width="0.9"/>`;
+const BODY_LEGS=`
+  <!-- LEFT LEG: wide thigh tapers to knee, narrower calf, ankle, foot -->
+  <path d="M72 286 C68 308 64 330 62 350" stroke="#09112a" stroke-width="26" stroke-linecap="round" fill="none"/>
+  <path d="M72 286 C68 308 64 330 62 350" stroke="#0f1238" stroke-width="23" stroke-linecap="round" fill="none"/>
+  <ellipse cx="62" cy="352" rx="14" ry="10" fill="#0f1238" stroke="#1e2a62" stroke-width="1.3"/>
+  <path d="M62 358 C61 370 60 382 61 368" stroke="#09112a" stroke-width="19" stroke-linecap="round" fill="none"/>
+  <path d="M62 358 C61 370 60 382 61 368" stroke="#0f1238" stroke-width="16" stroke-linecap="round" fill="none"/>
+  <ellipse cx="63" cy="371" rx="16" ry="7" fill="#0f1238" stroke="#1a2258" stroke-width="0.9"/>
+  <!-- RIGHT LEG -->
+  <path d="M112 286 C116 308 120 330 122 350" stroke="#09112a" stroke-width="26" stroke-linecap="round" fill="none"/>
+  <path d="M112 286 C116 308 120 330 122 350" stroke="#0f1238" stroke-width="23" stroke-linecap="round" fill="none"/>
+  <ellipse cx="122" cy="352" rx="14" ry="10" fill="#0f1238" stroke="#1e2a62" stroke-width="1.3"/>
+  <path d="M122 358 C123 370 124 382 123 368" stroke="#09112a" stroke-width="19" stroke-linecap="round" fill="none"/>
+  <path d="M122 358 C123 370 124 382 123 368" stroke="#0f1238" stroke-width="16" stroke-linecap="round" fill="none"/>
+  <ellipse cx="121" cy="371" rx="16" ry="7" fill="#0f1238" stroke="#1a2258" stroke-width="0.9"/>`;
+const BODY_TORSO=`
+  <!-- Realistic torso: shoulders wide, waist taper, hip flare, groin narrow -->
+  <path d="
+    M42 126
+    C 26 132, 16 150, 15 172
+    C 14 192, 20 210, 25 226
+    C 29 240, 32 252, 35 263
+    C 38 272, 41 279, 48 284
+    L 60 287 L 63 280
+    C 61 270, 59 260, 60 250
+    C 61 242, 65 236, 73 233
+    L 92 233 L 111 233
+    C 119 236, 123 242, 124 250
+    C 125 260, 123 270, 121 280
+    L 124 287 L 136 284
+    C 143 279, 146 272, 149 263
+    C 152 252, 155 240, 159 226
+    C 164 210, 170 192, 169 172
+    C 168 150, 158 132, 142 126
+    Z
+  " fill="#0f1238" stroke="#192054" stroke-width="1.3"/>
+  <!-- Waist shadow to emphasize taper -->
+  <path d="M15 185 C20 183 28 185 36 188 C42 190 52 192 64 192" fill="none" stroke="#09112a" stroke-width="6" opacity="0.6"/>
+  <path d="M169 185 C164 183 156 185 148 188 C142 190 132 192 120 192" fill="none" stroke="#09112a" stroke-width="6" opacity="0.6"/>`;
+const BODY_NECK=`
+  <!-- Neck with sternocleidomastoid muscles hinted -->
+  <path d="M80 97 C78 104 77 112 77 122 L107 122 C107 112 106 104 104 97 C100 95.5 96 95 92 95 C88 95 84 95.5 80 97 Z" fill="#0f1238" stroke="#192054" stroke-width="0.9"/>
+  <path d="M82 98 C80 108 78 116 78 122" fill="none" stroke="#162050" stroke-width="1.3"/>
+  <path d="M102 98 C104 108 106 116 106 122" fill="none" stroke="#162050" stroke-width="1.3"/>
+  <!-- Adam's apple hint -->
+  <ellipse cx="92" cy="108" rx="6" ry="4" fill="none" stroke="#1e2a5e" stroke-width="0.8"/>`;
+const BODY_SKULL=`
+  <!-- Cranium - full skull shape with proper proportions -->
+  <path d="M92 6 C68 6 48 18 42 38 C36 56 38 76 48 89 C56 99 70 104 84 105 L92 106 L100 105 C114 104 128 99 136 89 C146 76 148 56 142 38 C136 18 116 6 92 6 Z" fill="#0f1238" stroke="#192054" stroke-width="1.2"/>
+  <!-- Temporal lines (cranium bone ridges) -->
+  <path d="M50 28 Q44 42 44 56" fill="none" stroke="#1a2258" stroke-width="0.7" stroke-dasharray="1.5 2"/>
+  <path d="M134 28 Q140 42 140 56" fill="none" stroke="#1a2258" stroke-width="0.7" stroke-dasharray="1.5 2"/>
+  <!-- Frontal bone -->
+  <path d="M60 18 Q92 10 124 18" fill="none" stroke="#1e2860" stroke-width="0.6" stroke-dasharray="2 2.5"/>
+  <!-- Coronal suture -->
+  <path d="M54 26 Q92 18 130 26" fill="none" stroke="#1e2860" stroke-width="0.6" stroke-dasharray="2 3"/>
+  <!-- Sagittal suture -->
+  <path d="M92 8 L92 46" fill="none" stroke="#1e2860" stroke-width="0.5" stroke-dasharray="2 3"/>
+  <!-- BROW RIDGE (supraorbital ridge) -->
+  <path d="M62 50 Q76 44 84 46" fill="none" stroke="#222e6e" stroke-width="1.4" stroke-linecap="round"/>
+  <path d="M122 50 Q108 44 100 46" fill="none" stroke="#222e6e" stroke-width="1.4" stroke-linecap="round"/>
+  <!-- Glabella (bridge between brows) -->
+  <path d="M84 46 Q92 43 100 46" fill="none" stroke="#1e2a62" stroke-width="0.9"/>
+  <!-- ORBITAL SOCKETS (eye sockets) - more anatomically shaped -->
+  <path d="M63 55 C62 50 68 46 76 46 C84 46 88 50 88 56 C88 63 84 67 76 67 C68 67 62 63 63 55 Z" fill="rgba(0,0,0,0.35)" stroke="#202e68" stroke-width="1"/>
+  <path d="M121 55 C122 50 116 46 108 46 C100 46 96 50 96 56 C96 63 100 67 108 67 C116 67 122 63 121 55 Z" fill="rgba(0,0,0,0.35)" stroke="#202e68" stroke-width="1"/>
+  <!-- Zygomatic arch (cheekbone) -->
+  <path d="M58 62 C52 66 48 72 50 78" fill="none" stroke="#222e6e" stroke-width="1.1" stroke-linecap="round"/>
+  <path d="M126 62 C132 66 136 72 134 78" fill="none" stroke="#222e6e" stroke-width="1.1" stroke-linecap="round"/>
+  <!-- Nasal bone -->
+  <path d="M88 56 C88 60 88 66 88 70" fill="none" stroke="#1e2a62" stroke-width="0.8"/>
+  <path d="M96 56 C96 60 96 66 96 70" fill="none" stroke="#1e2a62" stroke-width="0.8"/>
+  <path d="M88 70 Q92 74 96 70" fill="none" stroke="#1e2a62" stroke-width="0.8"/>
+  <!-- Nasal spine/aperture -->
+  <path d="M86 73 Q92 78 98 73" fill="none" stroke="#1c2660" stroke-width="0.9" stroke-linecap="round"/>
+  <!-- MANDIBLE (jaw bone) with mental protuberance -->
+  <path d="M58 86 C56 90 56 96 62 100 Q92 106 122 100 C128 96 128 90 126 86" fill="none" stroke="#1e2a5e" stroke-width="1.2" stroke-linecap="round"/>
+  <!-- Chin prominence -->
+  <path d="M82 104 Q92 107 102 104" fill="none" stroke="#1e2a5e" stroke-width="1"/>
+  <!-- Ear holes (external acoustic meatus) -->
+  <circle cx="48" cy="78" r="3.5" fill="#09112a" stroke="#1e2860" stroke-width="0.8"/>
+  <circle cx="136" cy="78" r="3.5" fill="#09112a" stroke="#1e2860" stroke-width="0.8"/>`;
+const BODY_CLAVICLES=`
+  <path d="M81 121 Q62 117 42 125" fill="none" stroke="#252e6c" stroke-width="2.3" stroke-linecap="round"/>
+  <path d="M103 121 Q122 117 142 125" fill="none" stroke="#252e6c" stroke-width="2.3" stroke-linecap="round"/>`;
+const BODY_STERNUM=`
+  <path d="M86 128 Q92 126.5 98 128 L97 214 Q92 215.5 87 214 Z" fill="#181e50" stroke="#252e6c" stroke-width="1.2"/>
+  <line x1="87" y1="145" x2="97" y2="145" stroke="#2a346e" stroke-width="1"/>`;
+const BODY_RIBS=`
+  <path d="M87 136 Q71 130 54 138 Q44 145 42 153" fill="none" stroke="#1f2a64" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M87 150 Q69 143 51 152 Q41 160 39 169" fill="none" stroke="#1f2a64" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M87 164 Q67 156 47 167 Q37 175 35 185" fill="none" stroke="#1f2a64" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M87 178 Q67 169 47 180 Q37 189 35 199" fill="none" stroke="#1f2a64" stroke-width="1.4" stroke-linecap="round"/>
+  <path d="M87 191 Q68 183 49 193 Q39 201 38 211" fill="none" stroke="#1f2a64" stroke-width="1.3" stroke-linecap="round"/>
+  <path d="M87 203 Q70 197 53 205 Q44 211 43 219" fill="none" stroke="#1f2a64" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M88 215 Q74 210 61 216 Q54 221 53 228" fill="none" stroke="#1f2a64" stroke-width="1.1" stroke-linecap="round"/>
+  <path d="M89 227 Q77 223 66 229 Q59 233 58 239" fill="none" stroke="#1c2660" stroke-width="0.9" stroke-linecap="round"/>
+  <path d="M90 237 Q80 234 71 239" fill="none" stroke="#1a2458" stroke-width="0.8" stroke-linecap="round"/>
+  <path d="M97 136 Q113 130 130 138 Q140 145 142 153" fill="none" stroke="#1f2a64" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M97 150 Q115 143 133 152 Q143 160 145 169" fill="none" stroke="#1f2a64" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M97 164 Q117 156 137 167 Q147 175 149 185" fill="none" stroke="#1f2a64" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M97 178 Q117 169 137 180 Q147 189 149 199" fill="none" stroke="#1f2a64" stroke-width="1.4" stroke-linecap="round"/>
+  <path d="M97 191 Q116 183 135 193 Q145 201 146 211" fill="none" stroke="#1f2a64" stroke-width="1.3" stroke-linecap="round"/>
+  <path d="M97 203 Q114 197 131 205 Q140 211 141 219" fill="none" stroke="#1f2a64" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M96 215 Q110 210 123 216 Q130 221 131 228" fill="none" stroke="#1f2a64" stroke-width="1.1" stroke-linecap="round"/>
+  <path d="M95 227 Q107 223 118 229 Q125 233 126 239" fill="none" stroke="#1c2660" stroke-width="0.9" stroke-linecap="round"/>
+  <path d="M94 237 Q104 234 113 239" fill="none" stroke="#1a2458" stroke-width="0.8" stroke-linecap="round"/>`;
+const BODY_SPINE=`
+  <rect x="88.5" y="121" width="7" height="5.5" rx="1.5" fill="#181e50" stroke="#252e6c" stroke-width="0.8"/>
+  <rect x="88.5" y="129" width="7" height="5.5" rx="1.5" fill="#181e50" stroke="#252e6c" stroke-width="0.8"/>
+  <rect x="88.5" y="137" width="7" height="5.5" rx="1.5" fill="#181e50" stroke="#252e6c" stroke-width="0.8"/>
+  <rect x="88.5" y="145" width="7" height="5.5" rx="1.5" fill="#181e50" stroke="#252e6c" stroke-width="0.8"/>
+  <rect x="88.5" y="153" width="7" height="5.5" rx="1.5" fill="#181e50" stroke="#252e6c" stroke-width="0.8"/>
+  <rect x="88.5" y="161" width="7" height="5.5" rx="1.5" fill="#181e50" stroke="#252e6c" stroke-width="0.8"/>
+  <rect x="88.5" y="169" width="7" height="5.5" rx="1.5" fill="#181e50" stroke="#252e6c" stroke-width="0.8"/>
+  <rect x="88.5" y="177" width="7" height="5.5" rx="1.5" fill="#181e50" stroke="#252e6c" stroke-width="0.8"/>
+  <rect x="88.5" y="185" width="7" height="5.5" rx="1.5" fill="#181e50" stroke="#252e6c" stroke-width="0.8"/>
+  <rect x="88.5" y="193" width="7" height="5.5" rx="1.5" fill="#181e50" stroke="#252e6c" stroke-width="0.8"/>
+  <rect x="88.5" y="201" width="7" height="5.5" rx="1.5" fill="#181e50" stroke="#252e6c" stroke-width="0.8"/>
+  <rect x="88.5" y="209" width="7" height="5.5" rx="1.5" fill="#181e50" stroke="#252e6c" stroke-width="0.8"/>
+  <rect x="88.5" y="217" width="7" height="5.5" rx="1.5" fill="#181e50" stroke="#252e6c" stroke-width="0.8"/>
+  <rect x="88.5" y="225" width="7" height="5.5" rx="1.5" fill="#181e50" stroke="#252e6c" stroke-width="0.8"/>
+  <rect x="88" y="233" width="8" height="6" rx="1.5" fill="#181e50" stroke="#252e6c" stroke-width="0.8"/>
+  <rect x="88" y="241" width="8" height="6" rx="1.5" fill="#181e50" stroke="#252e6c" stroke-width="0.8"/>
+  <rect x="88" y="249" width="8" height="6" rx="1.5" fill="#181e50" stroke="#252e6c" stroke-width="0.8"/>
+  <rect x="88" y="257" width="8" height="6" rx="1.5" fill="#181e50" stroke="#252e6c" stroke-width="0.8"/>`;
+const BODY_PELVIS=`
+  <path d="M74 285 Q58 280 50 266 Q44 253 46 243 Q52 235 63 237" fill="none" stroke="#1f2a64" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M110 285 Q126 280 134 266 Q140 253 138 243 Q132 235 121 237" fill="none" stroke="#1f2a64" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M82 289 Q92 292 102 289" fill="none" stroke="#1f2a64" stroke-width="1.2"/>`;
+
+// ════ CASE DATA ════
+const CASES = {
+  emma:{
+    regions:[
+      {dot:'#8b7cf6',label:'Brain (Epilepsy)',title:'🧠 Epilepsy & the Brain',text:'This female patient has epileptic seizures — electrical storms originating in the brain. Every untreated day stresses her still-developing nervous system and sets back neurological development.'},
+      {dot:'#60a5fa',label:'Consent & Autonomy',title:'⚖ Consent & Autonomy',text:'As a young child, she literally cannot consent to anything. Her parents can enroll her, but can they waive her right to actual treatment on her behalf? That\'s the ethical line we\'re examining.'},
+      {dot:'#fbbf24',label:'Harm & Protection',title:'🛡 Harm & Protection',text:'Withholding effective treatment from someone who can\'t ask for it isn\'t neutral — it\'s harm by inaction. The spinal cord carries the seizure stress to the entire developing body.'},
+      {dot:'#34d399',label:'Science vs Safety',title:'🔬 Science vs Safety',text:'Dr. Hirschfeld notes adult data often already exists. So how much more do we need — and at what cost to Emma\'s brain development specifically?'},
+    ],
+    anatomy:`<svg width="192" height="374" viewBox="0 0 185 374" xmlns="http://www.w3.org/2000/svg">
+${BODY_ARMS}${BODY_LEGS}${BODY_TORSO}${BODY_NECK}${BODY_SKULL}${BODY_CLAVICLES}${BODY_STERNUM}${BODY_RIBS}${BODY_SPINE}${BODY_PELVIS}
+  <!-- DIM LUNGS - background context -->
+  <path d="M42 142 C34 150 28 165 28 182 C28 200 34 215 44 222 C52 228 62 226 66 218 C70 208 70 194 68 178 C66 162 56 148 42 142Z" fill="rgba(60,165,250,0.04)" stroke="rgba(60,165,250,0.1)" stroke-width="0.9" stroke-dasharray="2 3"/>
+  <path d="M142 142 C150 150 156 165 156 182 C156 200 150 215 140 222 C132 228 122 226 118 218 C114 208 114 194 116 178 C118 162 128 148 142 142Z" fill="rgba(60,165,250,0.04)" stroke="rgba(60,165,250,0.1)" stroke-width="0.9" stroke-dasharray="2 3"/>
+  <!-- DIM HEART -->
+  <path d="M82 166 C82 158 88 153 92 158 C96 153 102 158 102 166 C102 177 92 188 92 188 C92 188 82 177 82 166Z" fill="rgba(244,114,182,0.05)" stroke="rgba(244,114,182,0.15)" stroke-width="0.9" stroke-dasharray="2 2"/>
+  <!-- SEIZURE RINGS -->
+  <circle class="r1" cx="92" cy="28" r="16" fill="none" stroke="rgba(139,124,246,0.72)" stroke-width="2"/>
+  <circle class="r2" cx="92" cy="28" r="16" fill="none" stroke="rgba(244,114,182,0.52)" stroke-width="1.6"/>
+  <circle class="r3" cx="92" cy="28" r="16" fill="none" stroke="rgba(139,124,246,0.34)" stroke-width="1.1"/>
+  <!-- BRAIN — left hemisphere with realistic gyri -->
+  <g class="brain-glow">
+    <path d="M54 26 C52 14 58 7 68 6 C76 6 82 9 86 15 C88 19 90 22 90 28 C90 36 88 43 84 46 C78 49 68 49 60 44 C54 40 54 32 54 26Z" fill="rgba(139,124,246,0.22)" stroke="rgba(139,124,246,0.75)" stroke-width="1.2"/>
+    <!-- Left hemisphere gyri/sulci folds -->
+    <path d="M68 8 C65 13 63 18 65 23" fill="none" stroke="rgba(139,124,246,0.65)" stroke-width="1" stroke-linecap="round"/>
+    <path d="M60 14 C57 19 56 24 58 30" fill="none" stroke="rgba(139,124,246,0.58)" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M55 30 C57 25 61 24 65 26" fill="none" stroke="rgba(139,124,246,0.62)" stroke-width="0.9" stroke-linecap="round"/>
+    <path d="M56 38 C59 34 63 33 67 35" fill="none" stroke="rgba(139,124,246,0.56)" stroke-width="0.85" stroke-linecap="round"/>
+    <path d="M62 44 C65 41 69 40 73 42" fill="none" stroke="rgba(139,124,246,0.5)" stroke-width="0.8" stroke-linecap="round"/>
+    <path d="M78 9 C76 14 75 19 77 24" fill="none" stroke="rgba(139,124,246,0.52)" stroke-width="0.85" stroke-linecap="round"/>
+    <path d="M83 12 C81 17 80 22 82 27" fill="none" stroke="rgba(139,124,246,0.48)" stroke-width="0.8" stroke-linecap="round"/>
+  </g>
+  <!-- BRAIN — right hemisphere mirror -->
+  <g class="brain-glow">
+    <path d="M130 26 C132 14 126 7 116 6 C108 6 102 9 98 15 C96 19 94 22 94 28 C94 36 96 43 100 46 C106 49 116 49 124 44 C130 40 130 32 130 26Z" fill="rgba(139,124,246,0.19)" stroke="rgba(139,124,246,0.7)" stroke-width="1.2"/>
+    <path d="M116 8 C119 13 121 18 119 23" fill="none" stroke="rgba(139,124,246,0.65)" stroke-width="1" stroke-linecap="round"/>
+    <path d="M124 14 C127 19 128 24 126 30" fill="none" stroke="rgba(139,124,246,0.58)" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M129 30 C127 25 123 24 119 26" fill="none" stroke="rgba(139,124,246,0.62)" stroke-width="0.9" stroke-linecap="round"/>
+    <path d="M128 38 C125 34 121 33 117 35" fill="none" stroke="rgba(139,124,246,0.56)" stroke-width="0.85" stroke-linecap="round"/>
+    <path d="M122 44 C119 41 115 40 111 42" fill="none" stroke="rgba(139,124,246,0.5)" stroke-width="0.8" stroke-linecap="round"/>
+    <path d="M106 9 C108 14 109 19 107 24" fill="none" stroke="rgba(139,124,246,0.52)" stroke-width="0.85" stroke-linecap="round"/>
+    <path d="M101 12 C103 17 104 22 102 27" fill="none" stroke="rgba(139,124,246,0.48)" stroke-width="0.8" stroke-linecap="round"/>
+  </g>
+  <!-- Interhemispheric fissure (midline) -->
+  <line x1="92" y1="6" x2="92" y2="46" stroke="rgba(70,50,180,0.5)" stroke-width="1.3"/>
+  <!-- CEREBELLUM -->
+  <path d="M74 46 C71 48 69 52 72 56 C76 60 84 62 92 62 C100 62 108 60 112 56 C115 52 113 48 110 46 C106 47 99 48 92 48 C85 48 78 47 74 46Z" fill="rgba(100,80,200,0.14)" stroke="rgba(139,124,246,0.42)" stroke-width="1"/>
+  <path d="M76 50 Q82 48 88 50 Q92 52 96 50 Q102 48 108 50" fill="none" stroke="rgba(139,124,246,0.38)" stroke-width="0.75"/>
+  <path d="M74 54 Q80 52 86 54 Q92 56 98 54 Q104 52 110 54" fill="none" stroke="rgba(139,124,246,0.32)" stroke-width="0.7"/>
+  <!-- BRAINSTEM -->
+  <path d="M88 60 C87 64 87 70 88 76 L96 76 C97 70 97 64 96 60Z" fill="rgba(80,60,170,0.18)" stroke="rgba(139,124,246,0.38)" stroke-width="0.9"/>
+  <path d="M89 65 L95 65" stroke="rgba(139,124,246,0.22)" stroke-width="0.5"/>
+  <path d="M89 69 L95 69" stroke="rgba(139,124,246,0.22)" stroke-width="0.5"/>
+  <path d="M89 73 L95 73" stroke="rgba(139,124,246,0.22)" stroke-width="0.5"/>
+  <!-- Spinal cord continuation -->
+  <path d="M92 76 L92 122" stroke="rgba(139,124,246,0.3)" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- EEG electrodes and leads -->
+  <circle cx="66" cy="22" r="3.5" fill="#f472b6" opacity="0.9"/>
+  <circle cx="118" cy="22" r="3.5" fill="#f472b6" opacity="0.9"/>
+  <circle cx="92" cy="8" r="3.5" fill="#f472b6" opacity="0.9"/>
+  <circle cx="56" cy="40" r="2.8" fill="#f472b6" opacity="0.75"/>
+  <circle cx="128" cy="40" r="2.8" fill="#f472b6" opacity="0.75"/>
+  <!-- EEG lead wires -->
+  <path d="M66 22 Q68 12 92 8" fill="none" stroke="rgba(244,114,182,0.35)" stroke-width="0.7"/>
+  <path d="M118 22 Q116 12 92 8" fill="none" stroke="rgba(244,114,182,0.35)" stroke-width="0.7"/>
+  <!-- Neural discharge sparks -->
+  <path d="M54 28 L48 24 L52 28 L46 26" fill="none" stroke="rgba(244,114,182,0.6)" stroke-width="0.9" stroke-linecap="round"/>
+  <path d="M130 28 L136 24 L132 28 L138 26" fill="none" stroke="rgba(244,114,182,0.6)" stroke-width="0.9" stroke-linecap="round"/>
+  <!-- Heartbeat (dim) -->
+  <g class="hb">
+    <path d="M82 166 C82 158 88 153 92 158 C96 153 102 158 102 166 C102 177 92 188 92 188Z" fill="rgba(244,114,182,0.12)" stroke="rgba(244,114,182,0.38)" stroke-width="1.1"/>
+    <path d="M88 164 Q90 172 92 178" fill="none" stroke="rgba(244,114,182,0.22)" stroke-width="0.7"/>
+    <line x1="82" y1="164" x2="78" y2="164" stroke="rgba(244,114,182,0.18)" stroke-width="0.6"/>
+    <line x1="102" y1="164" x2="106" y2="164" stroke="rgba(244,114,182,0.18)" stroke-width="0.6"/>
+  </g>
+  <!-- Labels -->
+  <text x="144" y="22" font-size="8.5" fill="rgba(139,124,246,0.95)" font-family="system-ui" font-weight="700">Brain</text>
+  <line x1="140" y1="21" x2="132" y2="21" stroke="rgba(139,124,246,0.4)" stroke-width="0.7"/>
+  <text x="144" y="34" font-size="7.5" fill="rgba(244,114,182,0.85)" font-family="system-ui">Seizure</text>
+  <text x="144" y="45" font-size="7.5" fill="rgba(244,114,182,0.85)" font-family="system-ui">Activity</text>
+  <text x="144" y="62" font-size="7.5" fill="rgba(139,124,246,0.58)" font-family="system-ui">Cerebellum</text>
+  <line x1="140" y1="61" x2="112" y2="56" stroke="rgba(139,124,246,0.25)" stroke-width="0.6"/>
+  <text x="144" y="175" font-size="7.5" fill="rgba(244,114,182,0.48)" font-family="system-ui">Heart</text>
+  <line x1="140" y1="174" x2="103" y2="172" stroke="rgba(244,114,182,0.2)" stroke-width="0.5"/>
+</svg>`,
+    stats:[
+      {label:"Patient",value:"Female",cls:"purple",sub:"age unknown · epileptic seizures"},
+      {label:"Seizures",value:"Many",cls:"red",sub:"per day without treatment"},
+      {label:"Can Consent",value:"No",cls:"amber",sub:"young child · parents decide"},
+    ],
+    chart:{title:"Ethical risk level by argument",labels:["Autonomy","Harm","Vulnerability","Science"],data:[92,88,90,75],colors:["rgba(139,124,246,.5)","rgba(139,124,246,.65)","rgba(244,114,182,.6)","rgba(248,113,113,.62)"]},
+    fw:[{n:"Utilitarianism",v:"Supports",c:"for"},{n:"Non-Maleficence",v:"Conditional",c:"mixed"},{n:"Distributive Justice",v:"Supports",c:"for"},{n:"Group Thesis",v:"Permissible*",c:"mixed"}],
+  },
+
+  jordan:{
+    regions:[
+      {dot:'#f472b6',label:'Brain & Mood',title:'🧠 Depression & the Teen Brain',text:'Clinical depression isn\'t just sadness — it alters prefrontal cortex function, affecting how this teen male assesses risk and makes future-oriented decisions.'},
+      {dot:'#60a5fa',label:'Partial Consent',title:'⚖ The Partial Consent Gap',text:'As a teenager, he may grasp what the trial involves — but legally he cannot consent on his own. His developing preferences carry genuine moral weight even if they don\'t carry legal weight.'},
+      {dot:'#fbbf24',label:'Escalating Harm',title:'📉 How Depression Compounds',text:'Unlike a static injury, depression worsens without treatment. During adolescence, delay isn\'t neutral — it\'s active harm through inaction during a critical developmental window.'},
+      {dot:'#34d399',label:'Data Landscape',title:'🔬 What the Science Already Knows',text:'Antidepressants have decades of adult data. We\'re not asking "do these work?" — we\'re asking "does this one work better?" That question doesn\'t need a placebo group to be answered.'},
+    ],
+    anatomy:`<svg width="192" height="374" viewBox="0 0 185 374" xmlns="http://www.w3.org/2000/svg">
+${BODY_ARMS}${BODY_LEGS}${BODY_TORSO}${BODY_NECK}${BODY_SKULL}${BODY_CLAVICLES}${BODY_STERNUM}${BODY_RIBS}${BODY_SPINE}${BODY_PELVIS}
+  <!-- DIM LUNG OUTLINES (depression doesn't affect lungs, just shown as context) -->
+  <path d="M42 142 C34 150 28 165 28 182 C28 200 34 215 44 222 C52 228 62 226 66 218 C70 208 70 194 68 178 C66 162 56 148 42 142Z" fill="rgba(244,114,182,0.03)" stroke="rgba(244,114,182,0.08)" stroke-width="0.8" stroke-dasharray="2 3"/>
+  <path d="M142 142 C150 150 156 165 156 182 C156 200 150 215 140 222 C132 228 122 226 118 218 C114 208 114 194 116 178 C118 162 128 148 142 142Z" fill="rgba(244,114,182,0.03)" stroke="rgba(244,114,182,0.08)" stroke-width="0.8" stroke-dasharray="2 3"/>
+  <!-- BRAIN — left hemisphere, depression-muted pink tones -->
+  <g class="pink-glow">
+    <path d="M54 26 C52 14 58 7 68 6 C76 6 82 9 86 15 C88 19 90 22 90 28 C90 36 88 43 84 46 C78 49 68 49 60 44 C54 40 54 32 54 26Z" fill="rgba(244,114,182,0.18)" stroke="rgba(244,114,182,0.62)" stroke-width="1.2"/>
+    <!-- Gyri/sulci - left, muted -->
+    <path d="M68 8 C65 13 63 18 65 23" fill="none" stroke="rgba(244,114,182,0.55)" stroke-width="0.9" stroke-linecap="round"/>
+    <path d="M60 14 C57 19 56 24 58 30" fill="none" stroke="rgba(244,114,182,0.5)" stroke-width="0.9" stroke-linecap="round"/>
+    <path d="M55 30 C57 25 61 24 65 26" fill="none" stroke="rgba(244,114,182,0.55)" stroke-width="0.85" stroke-linecap="round"/>
+    <path d="M56 38 C59 34 63 33 67 35" fill="none" stroke="rgba(244,114,182,0.48)" stroke-width="0.8" stroke-linecap="round"/>
+    <path d="M62 44 C65 41 69 40 73 42" fill="none" stroke="rgba(244,114,182,0.42)" stroke-width="0.75" stroke-linecap="round"/>
+    <path d="M78 9 C76 14 75 19 77 24" fill="none" stroke="rgba(244,114,182,0.45)" stroke-width="0.8" stroke-linecap="round"/>
+    <!-- Prefrontal cortex (front) shown dimmer — depression reduces PFC activity -->
+    <path d="M84 12 C82 17 81 22 83 27" fill="none" stroke="rgba(244,114,182,0.32)" stroke-width="0.75" stroke-linecap="round" stroke-dasharray="2 1.5"/>
+  </g>
+  <!-- BRAIN — right hemisphere, depression-muted pink -->
+  <g class="pink-glow">
+    <path d="M130 26 C132 14 126 7 116 6 C108 6 102 9 98 15 C96 19 94 22 94 28 C94 36 96 43 100 46 C106 49 116 49 124 44 C130 40 130 32 130 26Z" fill="rgba(244,114,182,0.15)" stroke="rgba(244,114,182,0.56)" stroke-width="1.2"/>
+    <path d="M116 8 C119 13 121 18 119 23" fill="none" stroke="rgba(244,114,182,0.55)" stroke-width="0.9" stroke-linecap="round"/>
+    <path d="M124 14 C127 19 128 24 126 30" fill="none" stroke="rgba(244,114,182,0.5)" stroke-width="0.9" stroke-linecap="round"/>
+    <path d="M129 30 C127 25 123 24 119 26" fill="none" stroke="rgba(244,114,182,0.55)" stroke-width="0.85" stroke-linecap="round"/>
+    <path d="M128 38 C125 34 121 33 117 35" fill="none" stroke="rgba(244,114,182,0.48)" stroke-width="0.8" stroke-linecap="round"/>
+    <path d="M122 44 C119 41 115 40 111 42" fill="none" stroke="rgba(244,114,182,0.42)" stroke-width="0.75" stroke-linecap="round"/>
+    <path d="M106 9 C108 14 109 19 107 24" fill="none" stroke="rgba(244,114,182,0.45)" stroke-width="0.8" stroke-linecap="round"/>
+    <path d="M100 12 C102 17 103 22 101 27" fill="none" stroke="rgba(244,114,182,0.32)" stroke-width="0.75" stroke-linecap="round" stroke-dasharray="2 1.5"/>
+  </g>
+  <!-- Interhemispheric fissure -->
+  <line x1="92" y1="6" x2="92" y2="46" stroke="rgba(180,60,140,0.45)" stroke-width="1.2"/>
+  <!-- CEREBELLUM - muted -->
+  <path d="M74 46 C71 48 69 52 72 56 C76 60 84 62 92 62 C100 62 108 60 112 56 C115 52 113 48 110 46 C106 47 99 48 92 48 C85 48 78 47 74 46Z" fill="rgba(180,60,140,0.1)" stroke="rgba(244,114,182,0.35)" stroke-width="0.9"/>
+  <path d="M76 50 Q82 48 88 50 Q92 52 96 50 Q102 48 108 50" fill="none" stroke="rgba(244,114,182,0.3)" stroke-width="0.65"/>
+  <path d="M74 54 Q80 52 86 54 Q92 56 98 54 Q104 52 110 54" fill="none" stroke="rgba(244,114,182,0.25)" stroke-width="0.6"/>
+  <!-- Brainstem -->
+  <path d="M88 60 C87 64 87 70 88 76 L96 76 C97 70 97 64 96 60Z" fill="rgba(160,50,120,0.14)" stroke="rgba(244,114,182,0.3)" stroke-width="0.8"/>
+  <!-- Spinal cord (dim) -->
+  <path d="M92 76 L92 122" stroke="rgba(244,114,182,0.18)" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 3"/>
+  <!-- DEPRESSION VISUAL: low serotonin dots (sparse, dim = depleted) -->
+  <circle cx="66" cy="168" r="3" fill="rgba(96,165,250,0.45)" stroke="rgba(96,165,250,0.2)" stroke-width="0.7"/>
+  <circle cx="82" cy="182" r="2.5" fill="rgba(96,165,250,0.35)" stroke="rgba(96,165,250,0.15)" stroke-width="0.6"/>
+  <circle cx="56" cy="158" r="2" fill="rgba(96,165,250,0.3)"/>
+  <circle cx="75" cy="196" r="2" fill="rgba(96,165,250,0.28)"/>
+  <circle cx="118" cy="168" r="3" fill="rgba(96,165,250,0.45)" stroke="rgba(96,165,250,0.2)" stroke-width="0.7"/>
+  <circle cx="102" cy="182" r="2.5" fill="rgba(96,165,250,0.35)" stroke="rgba(96,165,250,0.15)" stroke-width="0.6"/>
+  <circle cx="128" cy="158" r="2" fill="rgba(96,165,250,0.3)"/>
+  <circle cx="109" cy="196" r="2" fill="rgba(96,165,250,0.28)"/>
+  <!-- TEARS from eye sockets -->
+  <ellipse class="t1" cx="76" cy="66" rx="2.2" ry="3.2" fill="rgba(96,165,250,0.8)"/>
+  <ellipse class="t2" cx="108" cy="66" rx="2.2" ry="3.2" fill="rgba(96,165,250,0.8)"/>
+  <ellipse class="t3" cx="80" cy="70" rx="1.6" ry="2.4" fill="rgba(96,165,250,0.55)"/>
+  <!-- Sad mouth line hint (below nose) -->
+  <path d="M82 82 C84 79 100 79 102 82" fill="none" stroke="rgba(244,114,182,0.25)" stroke-width="0.9" stroke-linecap="round"/>
+  <!-- Dim blue heart (low mood) -->
+  <g class="hb">
+    <path d="M82 166 C82 158 88 153 92 158 C96 153 102 158 102 166 C102 177 92 188 92 188Z" fill="rgba(96,165,250,0.1)" stroke="rgba(96,165,250,0.35)" stroke-width="1.1"/>
+    <path d="M88 164 Q90 172 92 178" fill="none" stroke="rgba(96,165,250,0.2)" stroke-width="0.7"/>
+    <line x1="82" y1="164" x2="78" y2="164" stroke="rgba(96,165,250,0.15)" stroke-width="0.6"/>
+    <line x1="102" y1="164" x2="106" y2="164" stroke="rgba(96,165,250,0.15)" stroke-width="0.6"/>
+  </g>
+  <!-- Disrupted neural wave pattern across chest -->
+  <path d="M38 148 Q48 141 58 148 Q68 155 78 148 Q88 141 98 148 Q108 155 118 148 Q128 141 138 148" fill="none" stroke="rgba(244,114,182,0.18)" stroke-width="0.9" stroke-linecap="round" stroke-dasharray="3 2"/>
+  <!-- Labels -->
+  <text x="144" y="22" font-size="8.5" fill="rgba(244,114,182,0.95)" font-family="system-ui" font-weight="700">Brain</text>
+  <line x1="140" y1="21" x2="132" y2="21" stroke="rgba(244,114,182,0.4)" stroke-width="0.7"/>
+  <text x="144" y="34" font-size="7.5" fill="rgba(244,114,182,0.78)" font-family="system-ui">Depression</text>
+  <text x="144" y="62" font-size="7.5" fill="rgba(244,114,182,0.5)" font-family="system-ui">Cerebellum</text>
+  <line x1="140" y1="61" x2="112" y2="56" stroke="rgba(244,114,182,0.22)" stroke-width="0.6"/>
+  <text x="6" y="175" font-size="7.5" fill="rgba(96,165,250,0.65)" font-family="system-ui">Serotonin</text>
+  <text x="6" y="185" font-size="7.5" fill="rgba(96,165,250,0.5)" font-family="system-ui">depleted</text>
+  <text x="144" y="175" font-size="7.5" fill="rgba(96,165,250,0.48)" font-family="system-ui">Heart</text>
+  <line x1="140" y1="174" x2="103" y2="172" stroke="rgba(96,165,250,0.2)" stroke-width="0.5"/>
+</svg>`,
+    stats:[
+      {label:"Patient",value:"Teen Male",cls:"pink",sub:"age unknown · clinical depression"},
+      {label:"Suicide Risk",value:"↑",cls:"red",sub:"if depression goes untreated"},
+      {label:"Legal Consent",value:"No",cls:"amber",sub:"minor · parents decide on his behalf"},
+    ],
+    chart:{title:"Ethical risk level by argument",labels:["Autonomy","Harm","Vulnerability","Science"],data:[80,88,85,65],colors:["rgba(244,114,182,.45)","rgba(244,114,182,.62)","rgba(244,114,182,.75)","rgba(248,113,113,.65)"]},
+    fw:[{n:"Utilitarianism",v:"Supports",c:"for"},{n:"Non-Maleficence",v:"Conditional",c:"mixed"},{n:"Distributive Justice",v:"Supports",c:"for"},{n:"Group Thesis",v:"Permissible*",c:"mixed"}],
+  },
+
+  marcus:{
+    regions:[
+      {dot:'#2dd4bf',label:'Lungs & Airways',title:'🫁 Asthma & Airway Crisis',text:'During an asthma attack, bronchospasm constricts airways rapidly. In a 6-year-old, whose airways are smaller and more reactive than an adult\'s, attacks are especially dangerous without immediate bronchodilator intervention.'},
+      {dot:'#60a5fa',label:'Consent & Autonomy',title:'⚖ Consent & Autonomy',text:'At 6 years old, she cannot consent to anything. Her parents consent on her behalf — but that raises the question: does parental consent justify enrolling a young child in a trial where she may receive no real treatment?'},
+      {dot:'#fbbf24',label:'Child Vulnerability',title:'⚠ Children Need Extra Protection',text:'A 6-year-old is among the most vulnerable of subjects. She cannot understand what a trial is, cannot advocate for herself during an attack, and depends entirely on adults to act in her best interest.'},
+      {dot:'#34d399',label:'Trial Design',title:'🔬 Better Designs Exist',text:'Active controlled trials — comparing a new drug vs. the current best treatment — answer the same scientific question without leaving a child untreated. Placebos in children\'s trials are a design choice, not a scientific necessity.'},
+    ],
+    anatomy:`<svg width="192" height="374" viewBox="0 0 185 374" xmlns="http://www.w3.org/2000/svg">
+${BODY_ARMS}${BODY_LEGS}${BODY_TORSO}${BODY_NECK}${BODY_SKULL}${BODY_CLAVICLES}${BODY_RIBS}${BODY_PELVIS}
+  <!-- DIM BRAIN (context only) -->
+  <path d="M54 26 C52 14 58 7 92 6 C126 7 132 14 130 26 C130 40 120 48 92 48 C64 48 54 40 54 26Z" fill="rgba(45,212,191,0.03)" stroke="rgba(45,212,191,0.1)" stroke-width="0.7" stroke-dasharray="2 3"/>
+  <!-- TRACHEA — central airway, highly detailed -->
+  <path d="M88 120 L88 152 Q88 155 92 155 Q96 155 96 152 L96 120" fill="rgba(45,212,191,0.16)" stroke="rgba(45,212,191,0.58)" stroke-width="1.2"/>
+  <!-- Tracheal rings (C-shaped cartilage rings) -->
+  <path d="M88 124 Q88 122 92 122 Q96 122 96 124" fill="none" stroke="rgba(45,212,191,0.4)" stroke-width="0.8"/>
+  <path d="M88 130 Q88 128 92 128 Q96 128 96 130" fill="none" stroke="rgba(45,212,191,0.38)" stroke-width="0.8"/>
+  <path d="M88 136 Q88 134 92 134 Q96 134 96 136" fill="none" stroke="rgba(45,212,191,0.36)" stroke-width="0.8"/>
+  <path d="M88 142 Q88 140 92 140 Q96 140 96 142" fill="none" stroke="rgba(45,212,191,0.34)" stroke-width="0.8"/>
+  <path d="M88 148 Q88 146 92 146 Q96 146 96 148" fill="none" stroke="rgba(45,212,191,0.32)" stroke-width="0.8"/>
+  <!-- CARINA and main bronchi -->
+  <path d="M88 153 C86 154 76 157 64 168 C56 176 52 186 52 196" stroke="rgba(45,212,191,0.55)" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+  <path d="M96 153 C98 154 108 157 120 168 C128 176 132 186 132 196" stroke="rgba(45,212,191,0.55)" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+  <!-- LEFT LUNG — 2 lobes, detailed -->
+  <!-- Left lung outer boundary -->
+  <g class="ll">
+    <path d="M30 172 C22 182 20 200 22 220 C24 238 30 252 40 262 C50 272 62 276 72 274 C80 272 84 264 84 254 C84 242 80 228 78 210 C76 192 72 176 64 168 C54 162 38 164 30 172Z" fill="rgba(45,212,191,0.16)" stroke="rgba(45,212,191,0.6)" stroke-width="1.4"/>
+    <!-- Oblique fissure (separates upper from lower lobe) -->
+    <path d="M30 178 C36 185 44 192 52 196 C60 200 70 204 80 210" fill="none" stroke="rgba(45,212,191,0.35)" stroke-width="1.1" stroke-dasharray="3 2"/>
+    <!-- Upper lobe texture (pulmonary vasculature) -->
+    <path d="M42 172 C38 178 36 184 38 192" fill="none" stroke="rgba(45,212,191,0.28)" stroke-width="0.9"/>
+    <path d="M52 168 C48 174 46 180 48 188 C50 194 54 198 60 200" fill="none" stroke="rgba(45,212,191,0.25)" stroke-width="0.85"/>
+    <path d="M62 170 C60 176 58 182 60 188" fill="none" stroke="rgba(45,212,191,0.22)" stroke-width="0.8"/>
+    <!-- Lower lobe texture -->
+    <path d="M30 210 C32 220 34 232 36 244 C38 252 42 260 48 266" fill="none" stroke="rgba(45,212,191,0.22)" stroke-width="0.85"/>
+    <path d="M40 208 C40 220 42 232 46 242 C50 250 56 258 64 264" fill="none" stroke="rgba(45,212,191,0.2)" stroke-width="0.8"/>
+    <path d="M54 210 C55 222 57 234 62 244 C66 252 72 260 78 266" fill="none" stroke="rgba(45,212,191,0.18)" stroke-width="0.75"/>
+    <!-- Alveolar clusters at periphery -->
+    <circle cx="26" cy="208" r="4" fill="none" stroke="rgba(45,212,191,0.18)" stroke-width="0.7"/>
+    <circle cx="24" cy="222" r="3.5" fill="none" stroke="rgba(45,212,191,0.16)" stroke-width="0.7"/>
+    <circle cx="26" cy="238" r="4" fill="none" stroke="rgba(45,212,191,0.16)" stroke-width="0.7"/>
+    <circle cx="30" cy="252" r="3.5" fill="none" stroke="rgba(45,212,191,0.14)" stroke-width="0.7"/>
+    <circle cx="36" cy="264" r="3" fill="none" stroke="rgba(45,212,191,0.12)" stroke-width="0.6"/>
+    <!-- Pleural lining hint -->
+    <path d="M30 172 C22 182 20 200 22 220 C24 238 30 252 40 262" fill="none" stroke="rgba(45,212,191,0.2)" stroke-width="0.5" stroke-dasharray="1 3"/>
+  </g>
+  <!-- RIGHT LUNG — 3 lobes, detailed (right side) -->
+  <g class="lr">
+    <path d="M154 172 C162 182 164 200 162 220 C160 238 154 252 144 262 C134 272 122 276 112 274 C104 272 100 264 100 254 C100 242 104 228 106 210 C108 192 112 176 120 168 C130 162 146 164 154 172Z" fill="rgba(45,212,191,0.16)" stroke="rgba(45,212,191,0.6)" stroke-width="1.4"/>
+    <!-- Oblique fissure -->
+    <path d="M154 178 C148 185 140 192 132 196 C124 200 114 204 104 210" fill="none" stroke="rgba(45,212,191,0.35)" stroke-width="1.1" stroke-dasharray="3 2"/>
+    <!-- Horizontal fissure (right lung only — separates upper from middle lobe) -->
+    <path d="M154 182 C148 184 140 186 132 188 C126 189 120 190 114 192" fill="none" stroke="rgba(45,212,191,0.28)" stroke-width="0.9" stroke-dasharray="2 2"/>
+    <!-- Upper lobe texture -->
+    <path d="M142 170 C146 176 148 182 146 190" fill="none" stroke="rgba(45,212,191,0.28)" stroke-width="0.9"/>
+    <path d="M132 168 C136 174 138 180 136 188 C134 194 130 198 124 200" fill="none" stroke="rgba(45,212,191,0.25)" stroke-width="0.85"/>
+    <path d="M122 170 C124 176 126 182 124 188" fill="none" stroke="rgba(45,212,191,0.22)" stroke-width="0.8"/>
+    <!-- Middle lobe texture -->
+    <path d="M148 194 C148 200 146 206 142 210" fill="none" stroke="rgba(45,212,191,0.22)" stroke-width="0.8"/>
+    <!-- Lower lobe texture -->
+    <path d="M154 210 C152 220 150 232 148 244 C146 252 142 260 136 266" fill="none" stroke="rgba(45,212,191,0.22)" stroke-width="0.85"/>
+    <path d="M144 208 C144 220 142 232 138 242 C134 250 128 258 120 264" fill="none" stroke="rgba(45,212,191,0.2)" stroke-width="0.8"/>
+    <path d="M130 210 C129 222 127 234 122 244 C118 252 112 260 106 266" fill="none" stroke="rgba(45,212,191,0.18)" stroke-width="0.75"/>
+    <!-- Alveolar clusters right -->
+    <circle cx="158" cy="208" r="4" fill="none" stroke="rgba(45,212,191,0.18)" stroke-width="0.7"/>
+    <circle cx="160" cy="222" r="3.5" fill="none" stroke="rgba(45,212,191,0.16)" stroke-width="0.7"/>
+    <circle cx="158" cy="238" r="4" fill="none" stroke="rgba(45,212,191,0.16)" stroke-width="0.7"/>
+    <circle cx="154" cy="252" r="3.5" fill="none" stroke="rgba(45,212,191,0.14)" stroke-width="0.7"/>
+    <circle cx="148" cy="264" r="3" fill="none" stroke="rgba(45,212,191,0.12)" stroke-width="0.6"/>
+  </g>
+  <!-- LOBAR BRONCHI (secondary) -->
+  <!-- Left upper: -->
+  <path d="M52 196 C48 190 44 184 42 178" stroke="rgba(45,212,191,0.38)" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+  <!-- Left lower: -->
+  <path d="M52 196 C50 206 48 218 46 230" stroke="rgba(45,212,191,0.35)" stroke-width="2" stroke-linecap="round" fill="none"/>
+  <!-- Right upper: -->
+  <path d="M132 196 C136 190 140 184 142 178" stroke="rgba(45,212,191,0.38)" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+  <!-- Right middle: -->
+  <path d="M132 196 C136 198 140 200 144 202" stroke="rgba(45,212,191,0.32)" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+  <!-- Right lower: -->
+  <path d="M132 196 C134 206 136 218 138 230" stroke="rgba(45,212,191,0.35)" stroke-width="2" stroke-linecap="round" fill="none"/>
+  <!-- TERTIARY BRONCHI (smaller branches) -->
+  <path d="M42 178 C38 174 34 176 30 180" stroke="rgba(45,212,191,0.28)" stroke-width="1.3" stroke-linecap="round" fill="none"/>
+  <path d="M42 178 C44 174 46 172 50 172" stroke="rgba(45,212,191,0.25)" stroke-width="1.2" stroke-linecap="round" fill="none"/>
+  <path d="M46 230 C42 238 40 248 40 258" stroke="rgba(45,212,191,0.25)" stroke-width="1.3" stroke-linecap="round" fill="none"/>
+  <path d="M46 230 C50 238 54 246 58 254" stroke="rgba(45,212,191,0.22)" stroke-width="1.1" stroke-linecap="round" fill="none"/>
+  <path d="M142 178 C146 174 150 176 154 180" stroke="rgba(45,212,191,0.28)" stroke-width="1.3" stroke-linecap="round" fill="none"/>
+  <path d="M142 178 C140 174 138 172 134 172" stroke="rgba(45,212,191,0.25)" stroke-width="1.2" stroke-linecap="round" fill="none"/>
+  <path d="M138 230 C142 238 144 248 144 258" stroke="rgba(45,212,191,0.25)" stroke-width="1.3" stroke-linecap="round" fill="none"/>
+  <path d="M138 230 C134 238 130 246 126 254" stroke="rgba(45,212,191,0.22)" stroke-width="1.1" stroke-linecap="round" fill="none"/>
+  <!-- DIAPHRAGM — dome-shaped muscle -->
+  <path d="M22 268 C36 278 58 282 92 282 C126 282 148 278 162 268" fill="none" stroke="rgba(45,212,191,0.45)" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M26 272 C40 280 60 284 92 284 C124 284 144 280 158 272" fill="none" stroke="rgba(45,212,191,0.2)" stroke-width="1" stroke-linecap="round"/>
+  <!-- HEART between lungs -->
+  <g class="hb">
+    <path d="M82 182 C82 172 88 167 92 172 C96 167 102 172 102 182 C102 194 92 206 92 206Z" fill="rgba(244,114,182,0.16)" stroke="rgba(244,114,182,0.48)" stroke-width="1.3"/>
+    <!-- Aortic arch -->
+    <path d="M90 168 C88 162 88 158 92 156 C96 158 96 162 94 168" fill="none" stroke="rgba(244,114,182,0.32)" stroke-width="1.2" stroke-linecap="round"/>
+    <!-- Left ventricle line -->
+    <path d="M88 182 Q90 190 92 198" fill="none" stroke="rgba(244,114,182,0.25)" stroke-width="0.8"/>
+    <!-- Pulmonary artery hint -->
+    <line x1="92" y1="168" x2="84" y2="172" stroke="rgba(244,114,182,0.22)" stroke-width="0.8"/>
+    <line x1="92" y1="168" x2="100" y2="172" stroke="rgba(244,114,182,0.22)" stroke-width="0.8"/>
+  </g>
+  <!-- WHEEZE INDICATORS (animated, red = obstruction) -->
+  <ellipse class="w1" cx="48" cy="220" rx="12" ry="5.5" fill="none" stroke="rgba(248,113,113,0.78)" stroke-width="1.4"/>
+  <ellipse class="w2" cx="136" cy="220" rx="12" ry="5.5" fill="none" stroke="rgba(248,113,113,0.78)" stroke-width="1.4"/>
+  <ellipse class="w3" cx="44" cy="238" rx="9" ry="4" fill="none" stroke="rgba(248,113,113,0.6)" stroke-width="1.1"/>
+  <ellipse class="w1" cx="140" cy="238" rx="9" ry="4" fill="none" stroke="rgba(248,113,113,0.6)" stroke-width="1.1"/>
+  <ellipse class="w2" cx="34" cy="205" rx="7" ry="3.5" fill="none" stroke="rgba(248,113,113,0.45)" stroke-width="1"/>
+  <ellipse class="w3" cx="150" cy="205" rx="7" ry="3.5" fill="none" stroke="rgba(248,113,113,0.45)" stroke-width="1"/>
+  <!-- Dim brain (context) -->
+  <path d="M80 28 C78 20 84 12 92 12 C100 12 106 20 104 28 C104 36 100 42 92 42 C84 42 80 36 80 28Z" fill="rgba(45,212,191,0.04)" stroke="rgba(45,212,191,0.08)" stroke-width="0.7" stroke-dasharray="2 3"/>
+  <!-- Labels -->
+  <text x="5" y="140" font-size="8.5" fill="rgba(45,212,191,0.9)" font-family="system-ui" font-weight="700">Trachea</text>
+  <line x1="34" y1="139" x2="87" y2="139" stroke="rgba(45,212,191,0.35)" stroke-width="0.65"/>
+  <text x="5" y="218" font-size="8.5" fill="rgba(45,212,191,0.92)" font-family="system-ui" font-weight="700">Lungs</text>
+  <text x="148" y="218" font-size="8.5" fill="rgba(45,212,191,0.92)" font-family="system-ui" font-weight="700">Lungs</text>
+  <text x="5" y="232" font-size="7.5" fill="rgba(248,113,113,0.8)" font-family="system-ui">Wheeze</text>
+  <text x="148" y="232" font-size="7.5" fill="rgba(248,113,113,0.8)" font-family="system-ui">Wheeze</text>
+  <text x="5" y="278" font-size="7.5" fill="rgba(45,212,191,0.58)" font-family="system-ui">Diaphragm</text>
+  <line x1="38" y1="277" x2="26" y2="272" stroke="rgba(45,212,191,0.28)" stroke-width="0.6"/>
+  <text x="148" y="196" font-size="7.5" fill="rgba(244,114,182,0.6)" font-family="system-ui">Heart</text>
+  <line x1="146" y1="195" x2="103" y2="185" stroke="rgba(244,114,182,0.25)" stroke-width="0.5"/>
+</svg>`,
+    stats:[
+      {label:"Patient",value:"Female",cls:"teal",sub:"age 6 · cannot consent"},
+      {label:"Attack Risk",value:"Acute",cls:"red",sub:"life-threatening without real inhaler"},
+      {label:"Can Consent",value:"No",cls:"amber",sub:"parents consent on her behalf"},
+    ],
+    chart:{title:"Ethical risk level by argument",labels:["Autonomy","Harm","Vulnerability","Science"],data:[90,85,95,70],colors:["rgba(45,212,191,.55)","rgba(248,113,113,.65)","rgba(251,191,36,.65)","rgba(52,211,153,.55)"]},
+    fw:[{n:"Utilitarianism",v:"Supports",c:"for"},{n:"Non-Maleficence",v:"Conditional",c:"mixed"},{n:"Distributive Justice",v:"Supports",c:"for"},{n:"Group Thesis",v:"Permissible*",c:"mixed"}],
+  },
+};
+
+// ════ SECTION HTML BUILDERS ════
+function buildSections(id){
+  const pink=id==='jordan',teal=id==='marcus';
+  const accent=pink?'var(--pink)':teal?'var(--teal)':'var(--purple)';
+  const abg=pink?'rgba(244,114,182,.12)':teal?'rgba(45,212,191,.12)':'rgba(139,124,246,.14)';
+  const abord=pink?'rgba(244,114,182,.28)':teal?'rgba(45,212,191,.28)':'rgba(139,124,246,.28)';
+  const hbg=pink?'linear-gradient(135deg,rgba(244,114,182,.08),rgba(139,124,246,.04))':teal?'linear-gradient(135deg,rgba(45,212,191,.07),rgba(96,165,250,.04))':'linear-gradient(135deg,rgba(139,124,246,.1),rgba(244,114,182,.05))';
+  const hbord=pink?'rgba(244,114,182,.2)':teal?'rgba(45,212,191,.2)':'rgba(139,124,246,.22)';
+  const h=(t,d,s)=>`<div class="shdr" style="background:${hbg};border-color:${hbord}"><div class="sbadge" style="background:${abg};border-color:${abord};color:${accent}">${t}</div><div class="stitle">${d}</div><div class="sdesc">${s}</div></div>`;
+  const vb=(tl,tx)=>`<div class="vbanner" style="background:${hbg};border-color:${hbord}"><div class="vlabel" style="color:${accent}">Our Conclusion</div><div class="vtitle">${tl}</div><div class="vbody">${tx}</div></div>`;
+
+  if(id==='emma') return `
+<div id="emma-intro" class="section active">
+  ${h('01 · Introduction · 1 min','Case #1: <span class="hl">Giving Placebos to Children</span>','The passage we read talked about having groups of children with any medical problems or conditions be given placebos mixed in with newer medications to see the effects when taken. Our moral question: Is giving children placebos in clinical trials ever morally permissible?')}
+  <div class="pcrd"><div class="pavatar">👧</div><div><div class="pname">Young Female · Age Unknown · Epileptic Seizures</div><div class="pmeta">Epileptic seizures · Potential drug trial candidate · Case from course reading</div><div class="ptags"><span class="ptag">Multiple seizures per day</span><span class="ptag">Cannot consent</span><span class="ptag amber">Placebo trial candidate</span><span class="ptag">Parents must decide</span></div></div></div>
+  <div class="cgrid">
+    <div class="ccrd purple"><div class="clbl">The Situation</div><div class="ctitle">What the case is about</div><div class="cbody">This young female has epileptic seizures. Her parents want to enroll her in a new drug trial where some participants receive the real drug and others receive a placebo — a fake pill that does nothing. The question is whether this is ever morally acceptable for a child who cannot consent for herself.</div></div>
+    <div class="ccrd blue"><div class="clbl">Plain English</div><div class="ctitle">What even is a placebo?</div><div class="cbody">A placebo looks identical to the real drug — same color, same shape — but contains zero active medicine. Researchers use them to measure whether a drug works better than nothing. Understanding their effects in children specifically requires including children in these trials.</div></div>
+    <div class="ccrd teal"><div class="clbl">Group C Thesis</div><div class="ctitle">Permissible — under strict conditions</div><div class="cbody">Placebo use is morally permissible, but only under strict conditions that protect children. Those conditions include rescue protocols, ongoing monitoring, therapeutic justification, and parental consent. Without these, the trial becomes an ethical violation.</div></div>
+    <div class="ccrd amber"><div class="clbl">The Core Tension</div><div class="ctitle">Exclusion isn't protection</div><div class="cbody">If children are never included in trials, future patients receive medications proven safe only on adults. Inaction has costs too. The moral challenge is designing trials that include children safely — not avoiding the question entirely.</div></div>
+  </div>
+</div>
+<div id="emma-ethics" class="section">
+  ${h('02 · Ethical Analysis · 3–5 min','Three frameworks that <span class="hl">support inclusion</span>','Group C applies Utilitarianism, Non-Maleficence, and Distributive Justice to argue that well-designed placebo trials can be ethical — when strict protections are in place.')}
+  <div class="fbar"><span class="flbl">Filter:</span><button class="fbtn active" onclick="filterArgs('emma','all',this)">All</button><button class="fbtn" onclick="filterArgs('emma','autonomy',this)">⚖ Utilitarianism</button><button class="fbtn" onclick="filterArgs('emma','harm',this)">🛡 Non-Maleficence</button><button class="fbtn" onclick="filterArgs('emma','vulnerability',this)">⚖ Dist. Justice</button><button class="fbtn" onclick="filterArgs('emma','science',this)">🔬 Analogy</button></div>
+  <div class="acrd autonomy" data-case="emma" data-type="autonomy"><div class="abadge autonomy">⚖ Utilitarianism — The Greatest Good</div><div class="ahdl">Untested Placebos in Children Means Future Patients Get Medications Proven Only on Adults</div><div class="abody">Utilitarianism asks us to weigh the total harm and benefit. If children are never included in clinical trials, the result is that future pediatric patients receive medications whose safety and dosage have only been studied in adults — a situation that has caused documented harm. Inaction has costs too. Including children in carefully designed placebo trials, with proper safeguards, produces greater good overall: medications that are actually tested and proven safe for the children who will take them.</div><div class="aevid">💡 Analogy — The Seatbelt Test: A seatbelt tested only on adults is declared safe for family cars. In a crash, it fails a child. Was avoiding child testing the "protective" choice? No — it was the choice that created the greatest harm. Exclusion transfers risk; it doesn't eliminate it.</div></div>
+  <div class="acrd harm" data-case="emma" data-type="harm"><div class="abadge harm">🛡 Non-Maleficence — "Do No Harm" Cuts Both Ways</div><div class="ahdl">Harm From Acting Must Be Weighed Against Harm From Not Acting</div><div class="abody">Non-maleficence — the principle of "do no harm" — is often cited as a reason to exclude children from placebo trials. But this reading is incomplete. Harm from acting (including a child in a placebo trial) must be honestly weighed against harm from not acting (leaving future children with medications untested for their age group). Rescue protocols are what make the critical difference. When a trial is designed with a protocol that administers real treatment the moment any child deteriorates, the harm calculus shifts significantly.</div><div class="aevid">✔ What makes a trial ethical: Rescue Protocol Required — real treatment administered if any child deteriorates. Symptom Relief Always Permitted — the placebo controls treatment, not comfort care. Data Over Safety = Ethical Violation — preventable harm for data purity is never acceptable.</div></div>
+  <div class="acrd vulnerability" data-case="emma" data-type="vulnerability"><div class="abadge vulnerability">⚖ Distributive Justice — Equal Access to Progress</div><div class="ahdl">Excluding Children Creates "Therapeutic Orphans" — Cut Off From the Benefits of Modern Medicine</div><div class="abody">Distributive justice demands that benefits and burdens of medical progress be shared fairly. When children are systematically excluded from clinical research, they become what researchers call "therapeutic orphans" — a group denied the benefits of medications properly validated for their biology. They still receive medications, but those medications were never actually tested on them. This is not protection. It is a form of exclusion that places the burden of untested medicine squarely on the most vulnerable patients.</div><div class="aevid">📋 Ethical = consent + monitoring + therapeutic benefit. Well-designed trials with rescue protocols protect children. Exclusion transfers risk — it doesn't eliminate it.</div></div>
+  <div class="acrd science" data-case="emma" data-type="science"><div class="abadge science">🔬 The Seatbelt Analogy</div><div class="ahdl">Avoiding the Test Doesn't Make the Product Safe for Children</div><div class="abody">Group C uses the seatbelt test as their key analogy: a seatbelt tested only on adults is declared safe for family cars. In a crash, it fails a child. The question then becomes — was avoiding child testing the "protective" choice? No. It was the choice that created the greatest harm. The same logic applies to pediatric drug trials. Declaring a drug safe for children based only on adult data is not caution. It is a different kind of risk — one that falls entirely on children.</div><div class="aevid">🔑 Key Takeaway: Protection requires inclusion. Well-designed trials with rescue protocols protect children. Exclusion transfers risk, it doesn't eliminate it. Ethical = consent + monitoring + therapeutic benefit.</div></div>
+</div>
+<div id="emma-counter" class="section">
+  ${h('03 · Counterarguments · 2–3 min','Understanding the <span class="hl">reasonable objection</span>','Group C presents the counterargument honestly and then offers a fair rebuttal — acknowledging that this topic has genuine ethical complexity.')}
+  <div class="cflow">
+    <div class="objcrd"><div class="clabel">⚡ Reasonable Objection</div><div class="ctitle2">"Through the usage of placebos, it may uphold the common good — but does the medical treatment given to children lead most conclusively towards the well-being of the child?"</div><div class="cbody2" style="margin-top:8px">The objection is real: even if placebo trials are framed as being for the greater good, we must ask whether what happens to each individual child in the trial actually serves that child's wellbeing. The child who receives a placebo instead of real treatment is not necessarily benefiting — and their wellbeing is not guaranteed by the trial's broader scientific goals.</div></div>
+    <div class="vsbox"><div class="vsc">VS</div><span>But</span></div>
+    <div class="rebcrd"><div class="clabel">✅ Fair Rebuttal</div><div class="ctitle2">"Medical treatment should be conclusive towards the wellbeing of an individual — and without children being included in research, they may not receive the best treatment possible."</div><div class="cbody2" style="margin-top:8px">The rebuttal is that excluding children from research does not protect their wellbeing — it simply relocates the risk. Without pediatric data, children receive adult-tested medications with no guarantee of safety or efficacy for their age group. Including children in well-designed trials, with strict protections like rescue protocols, is what actually advances their long-term wellbeing.</div></div>
+  </div>
+  <div class="xcrd"><div class="xhdr" onclick="toggleX(this)"><div class="xhl"><div class="xicon">🤔</div><div><div class="xtitle">Acknowledging the complexity</div><div class="xsub">The intricacy of applying moral principles to children in research</div></div></div><div class="xchev">▼</div></div><div class="xbody">The intricacy of this topic lies within the application of moral principles to children in efforts to further knowledge. Children cannot consent, cannot advocate for themselves, and are vulnerable in ways adults are not. These facts make the ethical stakes higher — not lower. The answer Group C arrives at is not "placebos are always fine." It is that placebos can be morally permissible specifically when strict conditions — rescue protocols, parental consent, therapeutic justification, ongoing monitoring — are all in place. Remove any one of those conditions, and the trial becomes ethically impermissible.</div></div>
+</div>
+<div id="emma-conclusion" class="section">
+  ${h('04 · Conclusion · 1 min','Group C\'s Position on <span class="hl">this case</span>','Placebo use in pediatric trials is ethically permissible — when strict protections ensure the child\'s safety.')}
+  ${vb('Placebo use is morally permissible, but only under strict conditions that protect children.','Utilitarianism supports inclusion for the greater good — untested medications harm future children. Non-maleficence requires rescue protocols so no child goes without care. Distributive justice ensures children are not excluded from medical progress as therapeutic orphans. Ethical trials prioritize consent, monitoring, and real benefit.')}
+  <div class="sgrid">
+    <div class="scrd"><div class="sicon">✔</div><div class="stitle2">Rescue Protocol Required</div><div class="sbody2">Real treatment must be administered immediately if any child deteriorates during the trial.</div></div>
+    <div class="scrd"><div class="sicon">✔</div><div class="stitle2">Therapeutic Justification</div><div class="sbody2">The trial must offer potential benefit to participants — not just collect data for researchers.</div></div>
+    <div class="scrd"><div class="sicon">✘</div><div class="stitle2">Data Over Safety = Violation</div><div class="sbody2">Preventable harm for data purity is never acceptable. Safety is always the priority.</div></div>
+  </div>
+  <div style="text-align:center;padding:10px 0"><button class="ctabtn" onclick="showSection('intro',document.querySelectorAll('.nav-tab')[0])">↩ Review From Beginning</button></div>
+</div>`;
+
+  if(id==='jordan') return `
+<div id="jordan-intro" class="section active">
+  ${h('01 · Introduction · 1 min','Case #1: <span class="hlp">Giving Placebos to Children</span>','The passage we read talked about having groups of children with any medical problems or conditions be given placebos mixed in with newer medications to see the effects when taken. Our moral question: Is giving children placebos in clinical trials ever morally permissible?')}
+  <div class="pcrd" style="background:linear-gradient(135deg,#1a0e2e,#2a0e1a)"><div class="pavatar" style="background:linear-gradient(135deg,rgba(244,114,182,.25),rgba(139,124,246,.15));border-color:rgba(244,114,182,.38)">🧒</div><div><div class="pname">Teen Male · Age Unknown · Clinical Depression</div><div class="pmeta">Clinical depression diagnosis · Antidepressant drug trial candidate · Case from course reading</div><div class="ptags"><span class="ptag pink">Clinical depression</span><span class="ptag amber">Minor — cannot fully consent</span><span class="ptag">Parents decide on his behalf</span><span class="ptag">Developing brain</span></div></div></div>
+  <div class="cgrid">
+    <div class="ccrd purple"><div class="clbl">The Situation</div><div class="ctitle">What this case involves</div><div class="cbody">This teenage male has clinical depression. A new antidepressant is in trials. His parents want to enroll him. Some trial participants receive the real drug — others receive a placebo. He may receive a fake pill while his depression continues untreated. Group C's question: is this morally permissible?</div></div>
+    <div class="ccrd pink"><div class="clbl">Group C Thesis</div><div class="ctitle">Permissible — under strict conditions</div><div class="cbody">Placebo use is morally permissible, but only under strict conditions that protect children. For this teen, that means ongoing monitoring, a rescue protocol if his condition worsens, parental consent, and real therapeutic justification — not just data collection.</div></div>
+    <div class="ccrd teal"><div class="clbl">The Inclusion Argument</div><div class="ctitle">Exclusion creates therapeutic orphans</div><div class="cbody">Excluding teens from antidepressant trials means future adolescent patients receive medications proven only on adults. Teen brains respond differently to antidepressants than adult brains do. Without pediatric research, the data gap is never filled — and children pay the price.</div></div>
+    <div class="ccrd amber"><div class="clbl">The Core Condition</div><div class="ctitle">Monitoring must be real, not formal</div><div class="cbody">For this case, the non-maleficence condition is especially critical. Depression can worsen or escalate to crisis. A rescue protocol — real treatment immediately if any child deteriorates — is not optional. It is the ethical requirement that makes inclusion permissible rather than harmful.</div></div>
+  </div>
+</div>
+<div id="jordan-ethics" class="section">
+  ${h('02 · Ethical Analysis · 3–5 min','Three frameworks <span class="hlp">applied to this case</span>','Group C applies Utilitarianism, Non-Maleficence, and Distributive Justice — arguing that a placebo trial for this teen can be ethical if strict protections are in place.')}
+  <div class="fbar"><span class="flbl">Filter:</span><button class="fbtn active" onclick="filterArgs('jordan','all',this)">All</button><button class="fbtn" onclick="filterArgs('jordan','autonomy',this)">⚖ Utilitarianism</button><button class="fbtn" onclick="filterArgs('jordan','harm',this)">🛡 Non-Maleficence</button><button class="fbtn" onclick="filterArgs('jordan','vulnerability',this)">⚖ Dist. Justice</button><button class="fbtn" onclick="filterArgs('jordan','science',this)">🔬 Analogy</button></div>
+  <div class="acrd autonomy" data-case="jordan" data-type="autonomy"><div class="abadge autonomy">⚖ Utilitarianism — The Greatest Good</div><div class="ahdl">Without Teen-Specific Data, Future Adolescent Patients Receive Adult-Tested Medications</div><div class="abody">Utilitarianism weighs total outcomes. Teen brains genuinely process antidepressants differently than adult brains — SSRIs can have paradoxical effects in adolescents that are not observed in adults. If teenagers are never included in antidepressant trials, future adolescent patients receive medications with no pediatric safety or efficacy data at all. The utilitarian calculation must account for this: inaction has costs. A well-designed trial with strict safeguards produces better outcomes for the greatest number of future patients.</div><div class="aevid">💡 The Seatbelt Test applies here too: a medication tested only on adults and declared safe for teenagers is the same error. The "protective" exclusion actually creates the greater harm.</div></div>
+  <div class="acrd harm" data-case="jordan" data-type="harm"><div class="abadge harm">🛡 Non-Maleficence — "Do No Harm" Cuts Both Ways</div><div class="ahdl">For This Case, Rescue Protocols Are Especially Critical</div><div class="abody">The "do no harm" principle is at its most demanding in a depression trial. Depression can worsen — it is not a static condition. Non-maleficence does not simply mean "don't give a placebo." It means designing the trial so that if any participant's condition deteriorates, real treatment is administered immediately. It also means that the placebo only controls the experimental treatment — not comfort care or supportive intervention. If those conditions are met, the harm calculus changes significantly.</div><div class="aevid">✔ What makes this trial ethical: Rescue Protocol Required — if his condition worsens at any point, real treatment is given immediately. Symptom Relief Always Permitted — the placebo controls treatment, not comfort care. Data Over Safety = Ethical Violation — no data point justifies preventable harm.</div></div>
+  <div class="acrd vulnerability" data-case="jordan" data-type="vulnerability"><div class="abadge vulnerability">⚖ Distributive Justice — Equal Access to Progress</div><div class="ahdl">Teenagers Are Excluded From the Benefits of Medicines Proven Safe for Them</div><div class="abody">Distributive justice asks who receives the benefits and who bears the burdens of medical research. When adolescents are systematically excluded from antidepressant trials, they become "therapeutic orphans" — they still receive the medications, but those medications were never properly validated for their age group. The burden of that untested gap falls entirely on adolescent patients. Including teenagers in well-designed trials, with proper safeguards, is how distributive justice is actually served.</div><div class="aevid">📋 Ethical = consent + monitoring + therapeutic benefit. For a teenage trial participant, parental consent combined with the teen's assent — and real monitoring — satisfies this standard.</div></div>
+  <div class="acrd science" data-case="jordan" data-type="science"><div class="abadge science">🔬 The Seatbelt Analogy</div><div class="ahdl">Calling an Untested Medication "Safe for Teens" Based Only on Adult Data Is Not Protection</div><div class="abody">Group C's seatbelt analogy applies directly here. A seatbelt tested only on adults, declared safe for family cars, fails a child in a crash. In the same way, an antidepressant tested only on adults and then prescribed to teenagers carries a risk that was never actually measured — only assumed away. Avoiding the trial does not eliminate the risk. It transfers it silently to every teenage patient who receives the medication afterward, with no pediatric data to guide dosing, monitoring, or safety thresholds.</div><div class="aevid">🔑 Protection requires inclusion. Exclusion transfers risk — it doesn't eliminate it. The ethical path is inclusion with strict conditions, not exclusion that appears safer than it is.</div></div>
+</div>
+<div id="jordan-counter" class="section">
+  ${h('03 · Counterarguments · 2–3 min','Understanding the <span class="hlp">reasonable objection</span>','Group C presents the counterargument honestly — then offers a fair rebuttal, and acknowledges the genuine complexity of the topic.')}
+  <div class="cflow">
+    <div class="objcrd"><div class="clabel">⚡ Reasonable Objection</div><div class="ctitle2">"Through the usage of placebos, it may uphold the common good — but does the medical treatment given to this teen lead most conclusively towards his well-being?"</div><div class="cbody2" style="margin-top:8px">The objection is real: even if placebo trials serve the greater good scientifically, we must ask whether what happens to this individual teenager in the trial actually serves his wellbeing. A teen who receives a placebo instead of real antidepressant treatment may deteriorate. His personal wellbeing is not guaranteed by the trial's broader data goals.</div></div>
+    <div class="vsbox"><div class="vsc">VS</div><span>But</span></div>
+    <div class="rebcrd"><div class="clabel">✅ Fair Rebuttal</div><div class="ctitle2">"Medical treatment should be conclusive towards the wellbeing of the individual — and without teens being included in research, they may not receive the best treatment possible."</div><div class="cbody2" style="margin-top:8px">Excluding this teen from trials does not protect his wellbeing. It means he will eventually receive medications whose safety and dosing were never validated for his age group. The rebuttal is that inclusion — with strict monitoring, rescue protocols, and therapeutic justification — serves his long-term wellbeing better than exclusion does.</div></div>
+  </div>
+  <div class="xcrd"><div class="xhdr" onclick="toggleX(this)"><div class="xhl"><div class="xicon">🤔</div><div><div class="xtitle">Acknowledging the complexity</div><div class="xsub">The intricacy of applying moral principles to children in research</div></div></div><div class="xchev">▼</div></div><div class="xbody">The intricacy of this topic lies within the application of moral principles to children in efforts to further knowledge. For this teen, the complexity is compounded: depression itself can affect judgment and the ability to fully evaluate one's own situation. This is exactly why the strict conditions matter — parental consent, assent where possible, constant monitoring, and an immediate rescue protocol. These conditions are not bureaucratic checkboxes. They are what makes inclusion ethical rather than exploitative.</div></div>
+</div>
+<div id="jordan-conclusion" class="section">
+  ${h('04 · Conclusion · 1 min','Group C\'s Position on <span class="hlp">this case</span>','Placebo use in pediatric trials is ethically permissible — when strict protections ensure the child\'s safety.')}
+  ${vb('Placebo use is morally permissible, but only under strict conditions that protect children.','For this teenage male with clinical depression, the ethical path is inclusion with safeguards — not exclusion. Utilitarianism supports inclusion for the greater good. Non-maleficence requires rescue protocols. Distributive justice ensures teens are not cut off from properly validated medications. Ethical trials prioritize consent, monitoring, and real therapeutic benefit.')}
+  <div class="sgrid">
+    <div class="scrd"><div class="sicon">✔</div><div class="stitle2">Rescue Protocol Required</div><div class="sbody2">If his condition worsens at any point, real treatment is administered immediately — no exceptions.</div></div>
+    <div class="scrd"><div class="sicon">✔</div><div class="stitle2">Therapeutic Justification</div><div class="sbody2">The trial must offer potential benefit to participants, not just collect data for researchers' purposes.</div></div>
+    <div class="scrd"><div class="sicon">✘</div><div class="stitle2">Data Over Safety = Violation</div><div class="sbody2">Preventable harm for data purity is never acceptable. If safety cannot be guaranteed, the trial should not proceed.</div></div>
+  </div>
+  <div style="text-align:center;padding:10px 0"><button class="ctabtn" onclick="showSection('intro',document.querySelectorAll('.nav-tab')[0])">↩ Review From Beginning</button></div>
+</div>`;
+
+  return `
+<div id="marcus-intro" class="section active">
+  ${h('01 · Introduction · 1 min','Case #1: <span class="hlt">Giving Placebos to Children</span>','The passage we read talked about having groups of children with any medical problems or conditions be given placebos mixed in with newer medications to see the effects when taken. Our moral question: Is giving children placebos in clinical trials ever morally permissible?')}
+  <div class="pcrd" style="background:linear-gradient(135deg,#081e1c,#081828)"><div class="pavatar" style="background:linear-gradient(135deg,rgba(45,212,191,.2),rgba(96,165,250,.12));border-color:rgba(45,212,191,.38)">👧</div><div><div class="pname">Young Female · Age 6 · Asthma</div><div class="pmeta">Asthma attacks · Potential drug trial candidate · Case from course reading</div><div class="ptags"><span class="ptag teal">Age 6</span><span class="ptag">Cannot consent</span><span class="ptag amber">Parents must decide</span><span class="ptag">Rescue protocol critical</span></div></div></div>
+  <div class="cgrid">
+    <div class="ccrd teal"><div class="clbl">The Situation</div><div class="ctitle">What this case involves</div><div class="cbody">This 6-year-old female patient has asthma. Her parents want to enroll her in a drug trial for a new treatment. Some participants receive the real drug — others receive a placebo. A fake inhaler that does nothing. Group C's question: is this morally permissible for a child who cannot speak for herself?</div></div>
+    <div class="ccrd blue"><div class="clbl">Group C Thesis</div><div class="ctitle">Permissible — under strict conditions</div><div class="cbody">Placebo use is morally permissible, but only under strict conditions that protect children. For this 6-year-old, that means a rescue protocol that delivers real treatment the moment she deteriorates, parental consent, ongoing monitoring, and clear therapeutic justification for her participation.</div></div>
+    <div class="ccrd amber"><div class="clbl">The Inclusion Argument</div><div class="ctitle">Exclusion is not the same as protection</div><div class="cbody">If young children are never included in asthma medication trials, future pediatric patients receive medications proven safe only on adults or older children. A 6-year-old's body processes drugs differently. Without pediatric data, the gap is simply assumed away — and the risk is silently transferred to the patients.</div></div>
+    <div class="ccrd pink"><div class="clbl">The Non-Negotiable</div><div class="ctitle">Data over safety is always a violation</div><div class="cbody">Group C is clear: preventable harm for data purity is never acceptable. If a rescue protocol cannot be guaranteed — if real treatment cannot be administered immediately when a child deteriorates — the trial fails the ethical standard and should not proceed.</div></div>
+  </div>
+</div>
+<div id="marcus-ethics" class="section">
+  ${h('02 · Ethical Analysis · 3–5 min','Three frameworks <span class="hlt">applied to this case</span>',"Group C applies Utilitarianism, Non-Maleficence, and Distributive Justice — arguing that a placebo trial for this 6-year-old can be ethical if, and only if, strict protections are fully in place.")}
+  <div class="fbar"><span class="flbl">Filter:</span><button class="fbtn active" onclick="filterArgs('marcus','all',this)">All</button><button class="fbtn" onclick="filterArgs('marcus','autonomy',this)">⚖ Utilitarianism</button><button class="fbtn" onclick="filterArgs('marcus','harm',this)">🛡 Non-Maleficence</button><button class="fbtn" onclick="filterArgs('marcus','vulnerability',this)">⚖ Dist. Justice</button><button class="fbtn" onclick="filterArgs('marcus','science',this)">🔬 Analogy</button></div>
+  <div class="acrd autonomy" data-case="marcus" data-type="autonomy"><div class="abadge autonomy">⚖ Utilitarianism — The Greatest Good</div><div class="ahdl">Excluding Young Children From Trials Means Future Pediatric Patients Receive Unvalidated Medications</div><div class="abody">Utilitarianism asks us to maximize overall wellbeing. If 6-year-olds are never included in asthma drug trials, future pediatric patients receive medications whose safety and dosing have never been tested on their age group. Young children's airways, metabolic rates, and responses to bronchodilators differ meaningfully from older children and adults. Inaction — refusing all pediatric inclusion — produces worse outcomes overall. A well-designed trial, with strict rescue protocols, maximizes benefit while minimizing risk.</div><div class="aevid">💡 The Seatbelt Test: A seatbelt tested only on adults, declared safe for family cars, fails a child in a crash. Was avoiding child testing the protective choice? No — it was the choice that created the greatest harm. Exclusion transfers risk; it does not eliminate it.</div></div>
+  <div class="acrd harm" data-case="marcus" data-type="harm"><div class="abadge harm">🛡 Non-Maleficence — "Do No Harm" Cuts Both Ways</div><div class="ahdl">For This 6-Year-Old, the Rescue Protocol Is Not Optional — It Is the Ethical Requirement</div><div class="abody">Non-maleficence requires that harm from acting be weighed against harm from not acting. For a 6-year-old with asthma, the rescue protocol is what makes this calculation work. The protocol ensures that if she experiences a real asthma attack or any deterioration, real bronchodilator medication is administered immediately. The placebo controls only the experimental treatment — not comfort care. Symptom relief must always be permitted. Without this, the trial is not ethical. With it, the harm from acting is significantly reduced.</div><div class="aevid">Rescue Protocol Required: real treatment administered if any child deteriorates. Symptom Relief Always Permitted: placebo controls treatment, not comfort care. Data Over Safety = Ethical Violation: preventable harm for data purity is never acceptable.</div></div>
+  <div class="acrd vulnerability" data-case="marcus" data-type="vulnerability"><div class="abadge vulnerability">⚖ Distributive Justice — Equal Access to Progress</div><div class="ahdl">Young Children Become Therapeutic Orphans When Excluded From Pediatric Research</div><div class="abody">Distributive justice demands that the benefits and burdens of medical progress be shared fairly. When young children are excluded from clinical research, they are denied the benefit of medications properly validated for their biology — yet they still receive those medications afterward. The burden of untested medicine falls entirely on the most vulnerable patients. Including this 6-year-old in a well-designed trial with rescue protocols is how distributive justice is served. She participates in generating the data that protects children like her in the future.</div><div class="aevid">📋 Ethical = consent + monitoring + therapeutic benefit. For a 6-year-old, parental consent combined with maximum safety monitoring and genuine therapeutic justification satisfies this standard.</div></div>
+  <div class="acrd science" data-case="marcus" data-type="science"><div class="abadge science">🔬 The Seatbelt Analogy</div><div class="ahdl">An Asthma Medication Declared Safe for Children Based Only on Adult Data Is Not Actually Safe</div><div class="abody">Group C's central analogy is the seatbelt test. A seatbelt tested only on adults is declared safe for family cars. In a crash, it fails a child. In the same way, an asthma medication tested only on adults or older children and then prescribed to 6-year-olds carries a risk that was never actually measured — only assumed away. Refusing to include young children in trials does not make the medications safer for them. It makes the medications less understood — and the risk falls entirely on the children who use them afterward.</div><div class="aevid">🔑 Protection requires inclusion. Well-designed trials with rescue protocols protect children. Exclusion transfers risk — it does not eliminate it. The ethical path is carefully structured inclusion, not exclusion that only appears protective.</div></div>
+</div>
+<div id="marcus-counter" class="section">
+  ${h('03 · Counterarguments · 2–3 min','Understanding the <span class="hlt">reasonable objection</span>',"Group C presents the counterargument honestly — then offers a fair rebuttal, and acknowledges the genuine complexity of applying moral principles to children.")}
+  <div class="cflow">
+    <div class="objcrd"><div class="clabel">⚡ Reasonable Objection</div><div class="ctitle2">"Through the usage of placebos, it may uphold the common good — but does the medical treatment given to this 6-year-old lead most conclusively towards her well-being?"</div><div class="cbody2" style="margin-top:8px">The objection is real: even if placebo trials serve the greater good scientifically, we must ask whether what happens to this individual child in the trial actually serves her wellbeing. A 6-year-old who receives a placebo inhaler during a real asthma attack is not benefiting. Her personal wellbeing is not guaranteed by the trial's broader data goals.</div></div>
+    <div class="vsbox"><div class="vsc">VS</div><span>But</span></div>
+    <div class="rebcrd"><div class="clabel">✅ Fair Rebuttal</div><div class="ctitle2">"Medical treatment should be conclusive towards the wellbeing of the individual — and without children being included in research, they may not receive the best treatment possible."</div><div class="cbody2" style="margin-top:8px">Excluding this child from trials does not protect her wellbeing. It means she will eventually receive asthma medications whose safety was never validated for her age. The rebuttal is that inclusion — with a genuine rescue protocol, parental consent, and therapeutic justification — serves her long-term wellbeing better than silent exclusion does.</div></div>
+  </div>
+  <div class="xcrd"><div class="xhdr" onclick="toggleX(this)"><div class="xhl"><div class="xicon">🤔</div><div><div class="xtitle">Acknowledging the complexity</div><div class="xsub">The intricacy of applying moral principles to children in research</div></div></div><div class="xchev">▼</div></div><div class="xbody">The intricacy of this topic lies within the application of moral principles to children in efforts to further knowledge. For a 6-year-old who cannot understand what a placebo is, cannot self-advocate during an attack, and cannot withdraw from a study on her own — the ethical stakes are at their highest. This is precisely why the strict conditions are non-negotiable. The rescue protocol, constant monitoring, parental consent, and therapeutic justification are not optional features of an ethical trial. They are the conditions that determine whether inclusion is ethical or exploitative.</div></div>
+</div>
+<div id="marcus-conclusion" class="section">
+  ${h('04 · Conclusion · 1 min',"Group C's Position on <span class=\"hlt\">this case</span>",'Placebo use in pediatric trials is ethically permissible — when strict protections ensure the child safety.')}
+  ${vb('Placebo use is morally permissible, but only under strict conditions that protect children.','For this 6-year-old female with asthma, the ethical path is inclusion with maximum safeguards — not exclusion that silently transfers risk to future pediatric patients. Utilitarianism supports inclusion for the greater good. Non-maleficence requires a rescue protocol that guarantees real treatment if she deteriorates. Distributive justice ensures young children are not excluded from properly validated medications.')}
+  <div class="sgrid">
+    <div class="scrd"><div class="sicon">✔</div><div class="stitle2">Rescue Protocol Required</div><div class="sbody2">Real treatment must be administered immediately if she deteriorates — this is non-negotiable for the trial to be ethical.</div></div>
+    <div class="scrd"><div class="sicon">✔</div><div class="stitle2">Therapeutic Justification</div><div class="sbody2">The trial must offer potential benefit to participants — not just generate data. Her inclusion must serve her age group.</div></div>
+    <div class="scrd"><div class="sicon">✘</div><div class="stitle2">Data Over Safety = Violation</div><div class="sbody2">Preventable harm for data purity is never acceptable. If safety cannot be fully guaranteed, the trial should not proceed.</div></div>
+  </div>
+  <div style="text-align:center;padding:10px 0"><button class="ctabtn" onclick="showSection('intro',document.querySelectorAll('.nav-tab')[0])">↩ Review From Beginning</button></div>
+</div>`;
+}
+
+// ════ RENDER ════
+function renderCase(id){
+  document.getElementById('content-area').innerHTML=`<div id="case-${id}" class="case-view active">${buildSections(id)}</div>`;
+  updateAnatomy(id);
+  updateStats(id);
+}
+function switchCase(id,btn){
+  currentCase=id;
+  document.querySelectorAll('.cbtn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  showSection('intro',document.querySelectorAll('.nav-tab')[0]);
+  renderCase(id);
+}
+function showSection(id,btn){
+  const cv=document.querySelector('.case-view.active');
+  if(!cv)return;
+  cv.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  const t=document.getElementById(currentCase+'-'+id);
+  if(t)t.classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  updateProgress(sectionOrder.indexOf(id)+1);
+}
+function updateProgress(idx){
+  for(let i=1;i<=4;i++){
+    const el=document.getElementById('prog-'+i);
+    if(!el)continue;
+    el.classList.remove('active','done');
+    const d=el.querySelector('.sdot');
+    if(i<idx){el.classList.add('done');d.textContent='✓';}
+    else if(i===idx){el.classList.add('active');d.textContent=i;}
+    else d.textContent=i;
+  }
+}
+function filterArgs(caseId,type,btn){
+  const sec=document.getElementById(caseId+'-ethics');
+  if(!sec)return;
+  sec.querySelectorAll('.fbtn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  sec.querySelectorAll('.acrd').forEach(c=>{
+    if(type==='all'||c.dataset.type===type)c.classList.remove('hidden');
+    else c.classList.add('hidden');
+  });
+}
+function toggleX(h){
+  const b=h.nextElementSibling,ch=h.querySelector('.xchev');
+  b.classList.toggle('open');ch.classList.toggle('open');
+}
+function updateAnatomy(id){
+  const d=CASES[id];
+  document.getElementById('anatomy-fig').innerHTML=d.anatomy;
+  const sel=document.getElementById('rSelector');
+  sel.innerHTML='';
+  d.regions.forEach((r,i)=>{
+    const btn=document.createElement('button');
+    btn.className='region-pill'+(i===0?' active':'');
+    btn.innerHTML=`<span class="rdot" style="background:${r.dot}"></span>${r.label}`;
+    btn.onclick=()=>{
+      document.querySelectorAll('.region-pill').forEach(p=>p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('rTitle').textContent=r.title;
+      document.getElementById('rText').textContent=r.text;
+    };
+    sel.appendChild(btn);
+  });
+  document.getElementById('rTitle').textContent=d.regions[0].title;
+  document.getElementById('rText').textContent=d.regions[0].text;
+}
+function updateStats(id){
+  const d=CASES[id],c=document.getElementById('stats-content');
+  c.innerHTML='';
+  d.stats.forEach(s=>{
+    const el=document.createElement('div');
+    el.className='stcard';
+    el.innerHTML=`<div class="stlbl">${s.label}</div><div class="stval ${s.cls}">${s.value}</div><div class="stsub">${s.sub}</div>`;
+    c.appendChild(el);
+  });
+  const d1=document.createElement('div');d1.className='divider';c.appendChild(d1);
+  const pg=document.createElement('div');
+  pg.className='prog-section';
+  pg.innerHTML=`<div class="prog-title">Presentation Progress</div><div class="prog-step active" id="prog-1"><div class="sdot">1</div>Introduction</div><div class="prog-step" id="prog-2"><div class="sdot">2</div>Ethical Analysis</div><div class="prog-step" id="prog-3"><div class="sdot">3</div>Counterarguments</div><div class="prog-step" id="prog-4"><div class="sdot">4</div>Conclusion</div>`;
+  c.appendChild(pg);
+  const d2=document.createElement('div');d2.className='divider';c.appendChild(d2);
+  const fw=document.createElement('div');
+  fw.className='mc';
+  fw.innerHTML=`<div class="chtitle">Group C's Frameworks · *with strict conditions</div>`+d.fw.map(f=>`<div class="mcfw"><span class="mcn">${f.n}</span><span class="mcv ${f.c}">${f.v}</span></div>`).join('');
+  c.appendChild(fw);
+  const d3=document.createElement('div');d3.className='divider';c.appendChild(d3);
+  const ch=document.createElement('div');
+  ch.className='chcon';
+  ch.innerHTML=`<div class="chtitle">${d.chart.title}</div><canvas id="statsChart" height="130"></canvas>`;
+  c.appendChild(ch);
+  setTimeout(()=>{
+    const ctx=document.getElementById('statsChart');
+    if(!ctx)return;
+    if(chartInst){chartInst.destroy();chartInst=null;}
+    chartInst=new Chart(ctx.getContext('2d'),{type:'bar',data:{labels:d.chart.labels,datasets:[{data:d.chart.data,backgroundColor:d.chart.colors,borderColor:d.chart.colors.map(x=>x.replace(/[\d.]+\)$/,'0.92)')),borderWidth:1,borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,.03)'},ticks:{color:'#606890',font:{size:8}}},y:{grid:{color:'rgba(255,255,255,.03)'},ticks:{color:'#606890',font:{size:8}}}}}});
+  },80);
+}
+window.addEventListener('load',()=>renderCase('emma'));
+</script>
+</body>
+</html>
